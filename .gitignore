@@ -2,7 +2,10 @@
 .env
 
 # Upstox token (contains your personal access token)
-data/token.json
+server/data/token.json
+
+# Build output
+dist/
 
 # Node modules
 node_modules/
@@ -13,3 +16,7 @@ node_modules/
 # Editor
 .vscode/
 .idea/
+
+# Temp / Python
+.brave_temp/
+.venv/

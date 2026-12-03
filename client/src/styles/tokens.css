@@ -1,0 +1,191 @@
+/* ==========================================================================
+   Screener 2.0 — Design Tokens (Single Source of Truth)
+   4/8px spacing grid · 3-tier surfaces · Tabular numbers · Mobile touch-safe
+   ========================================================================== */
+
+:root {
+  /* ── Font Family (Single Primary Editorial Font) ────────────────────────── */
+  --font-sans: 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* ── Editorial Type Scale (Strings & Tabular Numerals) ──────────────────── */
+  --text-title-size: 1.875rem;     /* 30px mobile -> 34px desktop (Main page heading) */
+  --text-title-lh: 1.15;
+  --text-title-ls: -0.025em;
+
+  --text-subtitle-size: 0.875rem;  /* 14px */
+  --text-subtitle-lh: 1.45;
+
+  --text-h2-size: 1.3125rem;       /* 21px mobile -> 22px desktop (Section heading) */
+  --text-h2-lh: 1.25;
+  --text-h2-ls: -0.015em;
+
+  --text-h3-size: 0.9375rem;       /* 15px (Company / Subheading) */
+  --text-h3-lh: 1.35;
+
+  --text-body-size: 0.875rem;      /* 14px (Supporting info) */
+  --text-body-lh: 1.45;
+
+  --text-sm-size: 0.8125rem;       /* 13px */
+  --text-caption-size: 0.75rem;    /* 12px (Labels & metadata) */
+  --text-caption-ls: 0.03em;
+
+  /* ── 4/8px Spacing Scale ───────────────────────────────────────────────── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* ── Radii (Soft Dribbble Aesthetic) ────────────────────────────────────── */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 9999px;
+
+  /* ── Control Heights & Layout ───────────────────────────────────────────── */
+  --control-h: 36px;
+  --control-h-sm: 30px;
+  --header-h: 56px;
+  --bottom-nav-h: 56px;
+  --sidebar-w: 224px;
+  --container-max: 1280px;
+
+  /* ── Z-Index Layers ─────────────────────────────────────────────────────── */
+  --z-header: 30;
+  --z-drawer: 50;
+  --z-sheet: 60;
+  --z-toast: 80;
+
+  /* ── Motion ─────────────────────────────────────────────────────────────── */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --text-title-size: 2.125rem;   /* 34px desktop */
+    --text-h2-size: 1.375rem;      /* 22px desktop */
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --control-h: 44px;             /* iOS / Android minimum 44px tap target */
+    --control-h-sm: 36px;
+  }
+}
+
+/* ── Light Theme — Warm Linen & Terracotta ────────────────────────────────── */
+:root {
+  color-scheme: light;
+
+  /* Primary Background (Warm Linen / Plaster) */
+  --ds-bg: #f6f3ee;
+  --ds-surface: #ffffff;
+  --ds-surface-elevated: #ffffff;
+  --ds-surface-subtle: #ede7de;
+
+  --ds-border: rgba(24, 17, 16, 0.07);
+  --ds-border-strong: rgba(24, 17, 16, 0.14);
+
+  /* Ink (Espresso Charcoal) */
+  --ds-text: #181110;
+  --ds-text-secondary: #6b5e57;
+  --ds-text-muted: #9a8e86;
+
+  /* Notable / CTA Accent (Warm Terracotta) */
+  --ds-accent: #8f4a32;
+  --ds-accent-hover: #753a26;
+  --ds-accent-soft: rgba(143, 74, 50, 0.11);
+
+  /* Harmonized Market Semantics */
+  --ds-bull: #2e7d5b;
+  --ds-bull-bg: rgba(46, 125, 91, 0.12);
+  --ds-bear: #c44536;
+  --ds-bear-bg: rgba(196, 69, 54, 0.12);
+  --ds-warn: #b4691e;
+  --ds-warn-bg: rgba(180, 105, 30, 0.12);
+
+  --ds-overlay: rgba(24, 17, 16, 0.4);
+  --ds-shadow-sm: 0 2px 10px rgba(24, 17, 16, 0.04);
+  --ds-shadow-md: 0 14px 34px rgba(24, 17, 16, 0.08);
+}
+
+/* ── Typography Utility Classes ───────────────────────────────────────────── */
+.ds-type-index {
+  font-family: var(--font-sans);
+  font-size: clamp(2.75rem, 6vw, 3.75rem); /* 44px–60px */
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--ds-text);
+}
+
+.ds-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-title-size);
+  font-weight: 300;
+  line-height: var(--text-title-lh);
+  letter-spacing: var(--text-title-ls);
+  color: var(--ds-text);
+}
+
+.ds-subtitle {
+  font-family: var(--font-sans);
+  font-size: var(--text-subtitle-size);
+  font-weight: 300;
+  line-height: var(--text-subtitle-lh);
+  color: var(--ds-text-secondary);
+}
+
+.ds-h2 {
+  font-family: var(--font-sans);
+  font-size: var(--text-h2-size);
+  font-weight: 400;
+  line-height: var(--text-h2-lh);
+  letter-spacing: var(--text-h2-ls);
+  color: var(--ds-text);
+}
+
+.ds-h3 {
+  font-family: var(--font-sans);
+  font-size: var(--text-h3-size);
+  font-weight: 400;
+  line-height: var(--text-h3-lh);
+  color: var(--ds-text);
+}
+
+.ds-body {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-size);
+  font-weight: 400;
+  line-height: var(--text-body-lh);
+  color: var(--ds-text);
+}
+
+.ds-caption {
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: var(--text-caption-ls);
+  text-transform: uppercase;
+  color: var(--ds-text-muted);
+}
+
+.ds-num-hero {
+  font-family: var(--font-sans);
+  font-weight: 300;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.ds-num {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums lining-nums;
+}

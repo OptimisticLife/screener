@@ -1,0 +1,215 @@
+/* ==========================================================================
+   Screener 2.0 — Listing Page (Desktop Table + Mobile Card List)
+   ========================================================================== */
+
+.ds-screener {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ds-screener-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.ds-screener-title-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ds-screener-controls-desktop {
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (min-width: 768px) {
+  .ds-screener-controls-desktop {
+    display: flex;
+  }
+}
+
+.ds-screener-controls-mobile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (min-width: 768px) {
+  .ds-screener-controls-mobile {
+    display: none;
+  }
+}
+
+/* ── Desktop Table (>= 768px) ─────────────────────────────────────────────── */
+.ds-table-card {
+  display: none;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--ds-shadow-sm);
+}
+
+@media (min-width: 768px) {
+  .ds-table-card {
+    display: block;
+  }
+}
+
+.ds-table-scroll {
+  overflow-x: auto;
+}
+
+.ds-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.ds-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--ds-surface-subtle);
+  border-bottom: 1px solid var(--ds-border);
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+  letter-spacing: var(--text-caption-ls);
+  text-transform: uppercase;
+  color: var(--ds-text-muted);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.ds-table thead th.sortable {
+  cursor: pointer;
+}
+
+.ds-table thead th.sortable:hover {
+  color: var(--ds-text);
+}
+
+.ds-table thead th.num,
+.ds-table tbody td.num {
+  text-align: right;
+}
+
+.ds-table tbody tr {
+  border-bottom: 1px solid var(--ds-border);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.ds-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.ds-table tbody tr:hover {
+  background: var(--ds-surface-subtle);
+}
+
+.ds-table tbody td {
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-body-size);
+  color: var(--ds-text);
+  vertical-align: middle;
+}
+
+.ds-stock-name-sub {
+  font-size: var(--text-caption-size);
+  color: var(--ds-text-muted);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Mobile Stock Card List (< 768px) ─────────────────────────────────────── */
+.ds-mobile-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+@media (min-width: 768px) {
+  .ds-mobile-list {
+    display: none;
+  }
+}
+
+.ds-stock-card {
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.ds-stock-card:active {
+  background: var(--ds-surface-subtle);
+}
+
+.ds-stock-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ds-stock-card-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ds-stock-card-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.ds-stock-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ds-stock-card-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-caption-size);
+  color: var(--ds-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-bull-text {
+  color: var(--ds-bull);
+}
+
+.ds-bear-text {
+  color: var(--ds-bear);
+}
+
+.ds-list-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2) 0;
+}
