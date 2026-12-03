@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useScreener } from '../../../context/ScreenerContext.jsx';
 import { fetchCandles, fetchHistory, fetchStockDetails, fetchStockNews } from '../../../services/api.js';
 import { StockHeader } from './StockHeader.jsx';
@@ -37,16 +37,27 @@ export function StockDetailPage({ stock }) {
 
   const isBookmarked = bookmarks.has(stock.symbol);
   const [timeframe, setTimeframe] = useState('1Y');
-  const [chartCandles, setChartCandles] = useState(stock.candles || []);
-  const [chartIntraday, setChartIntraday] = useState(false);
-  const [loadingChart, setLoadingChart] = useState(false);
+  const [chartState, setChartState] = useState({
+    key: '',
+    candles: stock.candles || [],
+    intraday: false
+  });
 
   const [dailyCandles, setDailyCandles] = useState(stock.candles || []);
   const [longCandles, setLongCandles] = useState([]);
-  const [details, setDetails] = useState(null);
-  const [loadingDetails, setLoadingDetails] = useState(true);
-  const [news, setNews] = useState([]);
-  const [loadingNews, setLoadingNews] = useState(true);
+  const [detailsState, setDetailsState] = useState({ symbol: '', data: null });
+  const [newsState, setNewsState] = useState({ symbol: '', items: [] });
+
+  const chartKey = `${stock.symbol}:${timeframe}`;
+  const loadingChart = chartState.key !== chartKey;
+  const chartCandles = chartState.key === chartKey ? chartState.candles : (stock.candles || []);
+  const chartIntraday = chartState.key === chartKey ? chartState.intraday : false;
+
+  const loadingDetails = detailsState.symbol !== stock.symbol;
+  const details = detailsState.symbol === stock.symbol ? detailsState.data : null;
+
+  const loadingNews = newsState.symbol !== stock.symbol;
+  const news = newsState.symbol === stock.symbol ? newsState.items : [];
 
   const ind = stock.indicators || {};
   const setup = stock.setup || {};
@@ -56,42 +67,34 @@ export function StockDetailPage({ stock }) {
   // Load 1Y daily + 5Y weekly for performance, plus fundamentals & news on symbol change
   useEffect(() => {
     let active = true;
-    setDetails(null);
-    setLoadingDetails(true);
-    setLoadingNews(true);
+    const sym = stock.symbol;
 
-    fetchCandles(stock.symbol)
+    fetchCandles(sym)
       .then((res) => {
         if (active && res?.candles?.length) setDailyCandles(res.candles);
       })
       .catch(() => {});
 
-    fetchHistory(stock.symbol, '5y')
+    fetchHistory(sym, '5y')
       .then((res) => {
         if (active && res?.candles?.length) setLongCandles(res.candles);
       })
       .catch(() => {});
 
-    fetchStockDetails(stock.symbol)
+    fetchStockDetails(sym)
       .then((res) => {
-        if (active) {
-          setDetails(res);
-          setLoadingDetails(false);
-        }
+        if (active) setDetailsState({ symbol: sym, data: res });
       })
       .catch(() => {
-        if (active) setLoadingDetails(false);
+        if (active) setDetailsState({ symbol: sym, data: null });
       });
 
-    fetchStockNews(stock.symbol)
+    fetchStockNews(sym)
       .then((res) => {
-        if (active) {
-          setNews(res?.news || []);
-          setLoadingNews(false);
-        }
+        if (active) setNewsState({ symbol: sym, items: res?.news || [] });
       })
       .catch(() => {
-        if (active) setLoadingNews(false);
+        if (active) setNewsState({ symbol: sym, items: [] });
       });
 
     return () => {
@@ -103,18 +106,22 @@ export function StockDetailPage({ stock }) {
   useEffect(() => {
     let active = true;
     const range = TIMEFRAME_TO_RANGE[timeframe] || '1y';
-    setLoadingChart(true);
+    const key = `${stock.symbol}:${timeframe}`;
 
     fetchHistory(stock.symbol, range)
       .then((res) => {
         if (active) {
-          setChartCandles(res?.candles || []);
-          setChartIntraday(Boolean(res?.intraday));
-          setLoadingChart(false);
+          setChartState({
+            key,
+            candles: res?.candles || [],
+            intraday: Boolean(res?.intraday)
+          });
         }
       })
       .catch(() => {
-        if (active) setLoadingChart(false);
+        if (active) {
+          setChartState({ key, candles: [], intraday: false });
+        }
       });
 
     return () => {

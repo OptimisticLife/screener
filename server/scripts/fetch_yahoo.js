@@ -5,24 +5,24 @@
  * Usage: node scripts/fetch_yahoo.js
  */
 
-import axios from 'axios';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import YahooFinance from 'yahoo-finance2';
-import db from '../db/index.js';
-import { validateStockUniverse } from '../services/dataValidator.js';
-import { evaluateStockOpportunity } from '../services/opportunityEngine.js';
+import axios from "axios";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import YahooFinance from "yahoo-finance2";
+import db from "../db/index.js";
+import { validateStockUniverse } from "../services/dataValidator.js";
+import { evaluateStockOpportunity } from "../services/opportunityEngine.js";
 
 const yahooFinance = new YahooFinance();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.join(__dirname, '..', 'data');
-const NIFTY500_PATH = path.join(DATA_DIR, 'nifty500.json');
-const OUTPUT_PATH = path.join(DATA_DIR, 'screener_data.json');
+const DATA_DIR = path.join(__dirname, "..", "data");
+const NIFTY500_PATH = path.join(DATA_DIR, "nifty500.json");
+const OUTPUT_PATH = path.join(DATA_DIR, "screener_data.json");
 
-const isDryRun = process.argv.includes('--dry-run');
-const isResume = process.argv.includes('--resume');
+const isDryRun = process.argv.includes("--dry-run");
+const isResume = process.argv.includes("--resume");
 
 const CONCURRENCY = 5;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -62,7 +62,7 @@ function adx(highs, lows, closes, period = 14) {
     const tr = Math.max(
       highs[i] - lows[i],
       Math.abs(highs[i] - closes[i - 1]),
-      Math.abs(lows[i] - closes[i - 1])
+      Math.abs(lows[i] - closes[i - 1]),
     );
     trueRange.push(tr);
     plusDM.push(highDiff > lowDiff && highDiff > 0 ? highDiff : 0);
@@ -83,8 +83,12 @@ function adx(highs, lows, closes, period = 14) {
   const smoothPlusDM = wilderSmooth(plusDM, period);
   const smoothMinusDM = wilderSmooth(minusDM, period);
 
-  const diPlus = smoothPlusDM.map((v, i) => (smoothTR[i] === 0 ? 0 : (v / smoothTR[i]) * 100));
-  const diMinus = smoothMinusDM.map((v, i) => (smoothTR[i] === 0 ? 0 : (v / smoothTR[i]) * 100));
+  const diPlus = smoothPlusDM.map((v, i) =>
+    smoothTR[i] === 0 ? 0 : (v / smoothTR[i]) * 100,
+  );
+  const diMinus = smoothMinusDM.map((v, i) =>
+    smoothTR[i] === 0 ? 0 : (v / smoothTR[i]) * 100,
+  );
 
   const dx = diPlus.map((p, i) => {
     const sum = p + diMinus[i];
@@ -107,8 +111,10 @@ function bollingerWidth(closes, period = 20) {
   if (closes.length < period) return null;
   const slice = closes.slice(-period);
   const mean = slice.reduce((a, b) => a + b, 0) / period;
-  const std = Math.sqrt(slice.reduce((a, b) => a + (b - mean) ** 2, 0) / period);
-  return mean > 0 ? parseFloat(((std * 2) / mean * 100).toFixed(2)) : null;
+  const std = Math.sqrt(
+    slice.reduce((a, b) => a + (b - mean) ** 2, 0) / period,
+  );
+  return mean > 0 ? parseFloat((((std * 2) / mean) * 100).toFixed(2)) : null;
 }
 
 // ── Parse Yahoo finance chart JSON to candle arrays ──────────────────────────
@@ -159,7 +165,12 @@ function parseCandleArrays(rawCandles) {
   };
 }
 
-function computeIndicators(weeklyCandles, monthlyCandles, dailyCandles = [], fundamentals = {}) {
+function computeIndicators(
+  weeklyCandles,
+  monthlyCandles,
+  dailyCandles = [],
+  fundamentals = {},
+) {
   const weekly = parseCandleArrays(weeklyCandles);
   const monthly = parseCandleArrays(monthlyCandles);
 
@@ -173,9 +184,12 @@ function computeIndicators(weeklyCandles, monthlyCandles, dailyCandles = [], fun
   const weeklyDIMinus = weeklyADXResult?.diMinus ?? null;
   const weeklySMA20 = sma(weeklyClose, 20);
   const latestClose = weeklyClose[weeklyClose.length - 1] || null;
-  const smaDeviation = weeklySMA20 && latestClose
-    ? parseFloat((((latestClose - weeklySMA20) / weeklySMA20) * 100).toFixed(2))
-    : null;
+  const smaDeviation =
+    weeklySMA20 && latestClose
+      ? parseFloat(
+          (((latestClose - weeklySMA20) / weeklySMA20) * 100).toFixed(2),
+        )
+      : null;
   const bbWidth = bollingerWidth(weeklyClose, 20);
 
   const monthlySMA10 = sma(monthlyClose, 10);
@@ -189,7 +203,7 @@ function computeIndicators(weeklyCandles, monthlyCandles, dailyCandles = [], fun
     const latestCandle = dailyCandles[dailyCandles.length - 1];
     const latestDate = new Date(latestCandle[0]);
     const latestMonth = latestDate.getUTCMonth();
-    
+
     // Find the last daily candle of the previous month
     let prevMonthCandle = null;
     for (let j = dailyCandles.length - 1; j >= 0; j--) {
@@ -199,11 +213,13 @@ function computeIndicators(weeklyCandles, monthlyCandles, dailyCandles = [], fun
         break;
       }
     }
-    
+
     if (prevMonthCandle) {
       const prevClose = prevMonthCandle[4];
       if (prevClose && latestClose) {
-        chg1M = parseFloat((((latestClose - prevClose) / prevClose) * 100).toFixed(2));
+        chg1M = parseFloat(
+          (((latestClose - prevClose) / prevClose) * 100).toFixed(2),
+        );
       }
     }
   }
@@ -213,25 +229,30 @@ function computeIndicators(weeklyCandles, monthlyCandles, dailyCandles = [], fun
     if (monthlyClose.length >= 2) {
       const prevMonthClose = monthlyClose[monthlyClose.length - 2];
       if (prevMonthClose) {
-        chg1M = parseFloat((((latestClose - prevMonthClose) / prevMonthClose) * 100).toFixed(2));
+        chg1M = parseFloat(
+          (((latestClose - prevMonthClose) / prevMonthClose) * 100).toFixed(2),
+        );
       }
     }
   }
 
   // Downtrend scoring (same conditions as app.js and fetch_data.js)
   const conditions = {};
-  conditions.diCross  = weeklyDIMinus !== null && weeklyDIPlus !== null && weeklyDIMinus > weeklyDIPlus;
+  conditions.diCross =
+    weeklyDIMinus !== null &&
+    weeklyDIPlus !== null &&
+    weeklyDIMinus > weeklyDIPlus;
   conditions.belowSMA = smaDeviation !== null && smaDeviation < 0;
-  conditions.rsiWeak  = weeklyRSI !== null && weeklyRSI < 50;
+  conditions.rsiWeak = weeklyRSI !== null && weeklyRSI < 50;
   conditions.adxValid = weeklyADX !== null && weeklyADX > 20;
 
   const weakScore = Object.values(conditions).filter(Boolean).length;
   const isWeakTrend = weakScore === 4;
 
-  let trendBias = 'neutral';
+  let trendBias = "neutral";
   if (weeklyDIPlus !== null && weeklyDIMinus !== null) {
-    if (weeklyDIPlus > weeklyDIMinus + 5) trendBias = 'bullish';
-    else if (weeklyDIMinus > weeklyDIPlus + 5) trendBias = 'bearish';
+    if (weeklyDIPlus > weeklyDIMinus + 5) trendBias = "bullish";
+    else if (weeklyDIMinus > weeklyDIPlus + 5) trendBias = "bearish";
   }
 
   return {
@@ -246,10 +267,18 @@ function computeIndicators(weeklyCandles, monthlyCandles, dailyCandles = [], fun
     bbWidth,
     monthlyADX,
     monthlyRSI,
-    latestVolume: fundamentals.dailyVolume || weekly.volumes[weekly.volumes.length - 1] || null,
-    avgVolume4w: weekly.volumes.length >= 4
-      ? parseFloat((weekly.volumes.slice(-4).reduce((a, b) => a + b, 0) / 4).toFixed(0))
-      : null,
+    latestVolume:
+      fundamentals.dailyVolume ||
+      weekly.volumes[weekly.volumes.length - 1] ||
+      null,
+    avgVolume4w:
+      weekly.volumes.length >= 4
+        ? parseFloat(
+            (weekly.volumes.slice(-4).reduce((a, b) => a + b, 0) / 4).toFixed(
+              0,
+            ),
+          )
+        : null,
     weakScore,
     isWeakTrend,
     trendBias,
@@ -274,22 +303,23 @@ function computeIndicators(weeklyCandles, monthlyCandles, dailyCandles = [], fun
 function printProgress(current, total, symbol, status) {
   const pct = ((current / total) * 100).toFixed(1);
   const filled = Math.round((current / total) * 25);
-  const bar = '█'.repeat(filled) + '░'.repeat(25 - filled);
-  const isErr = status.startsWith('✗') ? 'ERR' : 'OK';
-  const msg = `Progress: [${String(current).padStart(4, ' ')}/${total}] (${pct}%) | ${symbol} | ${isErr} | [${bar}] ${status}`;
+  const bar = "█".repeat(filled) + "░".repeat(25 - filled);
+  const isErr = status.startsWith("✗") ? "ERR" : "OK";
+  const msg = `Progress: [${String(current).padStart(4, " ")}/${total}] (${pct}%) | ${symbol} | ${isErr} | [${bar}] ${status}`;
   console.log(msg);
 }
 
 // ── Yahoo Finance Fetcher ───────────────────────────────────────────────────
 
 async function fetchYahooData(symbol, interval, range) {
-  const ticker = symbol.endsWith('.NS') ? symbol : `${symbol}.NS`;
+  const ticker = symbol.endsWith(".NS") ? symbol : `${symbol}.NS`;
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=${interval}&range=${range}`;
 
   const response = await axios.get(url, {
     timeout: 15000,
     headers: {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/100.0.0.0 Safari/537.36',
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/100.0.0.0 Safari/537.36",
     },
   });
 
@@ -298,18 +328,22 @@ async function fetchYahooData(symbol, interval, range) {
 }
 
 async function main() {
-  console.log('\n📊  Nifty 500 Screener — Yahoo Finance Fetcher with Fundamentals\n');
+  console.log(
+    "\n📊  Nifty 500 Screener — Yahoo Finance Fetcher with Fundamentals\n",
+  );
 
-  if (isDryRun) console.log('   🧪  DRY RUN MODE — processing first 10 stocks only\n');
-  if (isResume) console.log('   ⏩  RESUME MODE — skipping already-fetched stocks\n');
+  if (isDryRun)
+    console.log("   🧪  DRY RUN MODE — processing first 10 stocks only\n");
+  if (isResume)
+    console.log("   ⏩  RESUME MODE — skipping already-fetched stocks\n");
 
   if (!fs.existsSync(NIFTY500_PATH)) {
     console.error(`❌  ${NIFTY500_PATH} not found.`);
-    console.error('   Run: npm run setup\n');
+    console.error("   Run: npm run setup\n");
     process.exit(1);
   }
 
-  let stocks = JSON.parse(fs.readFileSync(NIFTY500_PATH, 'utf8'));
+  let stocks = JSON.parse(fs.readFileSync(NIFTY500_PATH, "utf8"));
   if (isDryRun) stocks = stocks.slice(0, 10);
 
   console.log(`   📋  Loaded ${stocks.length} stocks from nifty500.json`);
@@ -317,11 +351,13 @@ async function main() {
   let existingData = {};
   if (isResume && fs.existsSync(OUTPUT_PATH)) {
     try {
-      const existing = JSON.parse(fs.readFileSync(OUTPUT_PATH, 'utf8'));
+      const existing = JSON.parse(fs.readFileSync(OUTPUT_PATH, "utf8"));
       for (const s of existing.stocks || []) {
         existingData[s.symbol] = s;
       }
-      console.log(`   ⏩  Found ${Object.keys(existingData).length} existing entries to resume\n`);
+      console.log(
+        `   ⏩  Found ${Object.keys(existingData).length} existing entries to resume\n`,
+      );
     } catch (e) {}
   }
 
@@ -344,23 +380,25 @@ async function main() {
         continue;
       }
 
-      printProgress(index + 1, stocks.length, stock.symbol, 'fetching...');
+      printProgress(index + 1, stocks.length, stock.symbol, "fetching...");
 
       try {
-        const ticker = stock.symbol.endsWith('.NS') ? stock.symbol : `${stock.symbol}.NS`;
+        const ticker = stock.symbol.endsWith(".NS")
+          ? stock.symbol
+          : `${stock.symbol}.NS`;
 
         // 1. Fetch weekly candles (2yr)
-        const weeklyCandles = await fetchYahooData(stock.symbol, '1wk', '2y');
+        const weeklyCandles = await fetchYahooData(stock.symbol, "1wk", "2y");
         await sleep(50);
 
         // 2. Fetch monthly candles (5yr)
-        const monthlyCandles = await fetchYahooData(stock.symbol, '1mo', '5y');
+        const monthlyCandles = await fetchYahooData(stock.symbol, "1mo", "5y");
         await sleep(50);
 
         // 2.5. Fetch daily candles (45d) for rolling 30-day change
         let dailyCandles = [];
         try {
-          dailyCandles = await fetchYahooData(stock.symbol, '1d', '45d');
+          dailyCandles = await fetchYahooData(stock.symbol, "1d", "45d");
           await sleep(50);
         } catch (e) {}
 
@@ -374,12 +412,17 @@ async function main() {
           pe: null,
           eps: null,
           epsGrowth: null,
-          divYield: null
+          divYield: null,
         };
 
         try {
           const summary = await yahooFinance.quoteSummary(ticker, {
-            modules: ['financialData', 'defaultKeyStatistics', 'summaryDetail', 'price']
+            modules: [
+              "financialData",
+              "defaultKeyStatistics",
+              "summaryDetail",
+              "price",
+            ],
           });
 
           const fd = summary.financialData || {};
@@ -388,19 +431,32 @@ async function main() {
           const pr = summary.price || {};
 
           fundamentals.price = pr.regularMarketPrice || null;
-          fundamentals.dailyChangePercent = pr.regularMarketChangePercent !== undefined ? parseFloat((pr.regularMarketChangePercent * 100).toFixed(2)) : null;
-          fundamentals.dailyVolume = pr.regularMarketVolume || sd.regularMarketVolume || null;
+          fundamentals.dailyChangePercent =
+            pr.regularMarketChangePercent !== undefined
+              ? parseFloat((pr.regularMarketChangePercent * 100).toFixed(2))
+              : null;
+          fundamentals.dailyVolume =
+            pr.regularMarketVolume || sd.regularMarketVolume || null;
 
-          const avgVol3M = sd.averageDailyVolume3Month || pr.averageDailyVolume3Month || null;
+          const avgVol3M =
+            sd.averageDailyVolume3Month || pr.averageDailyVolume3Month || null;
           if (fundamentals.dailyVolume && avgVol3M) {
-            fundamentals.relVol = parseFloat((fundamentals.dailyVolume / avgVol3M).toFixed(2));
+            fundamentals.relVol = parseFloat(
+              (fundamentals.dailyVolume / avgVol3M).toFixed(2),
+            );
           }
 
           fundamentals.marketCap = pr.marketCap || sd.marketCap || null;
           fundamentals.pe = dks.trailingPE || sd.trailingPE || null;
           fundamentals.eps = dks.trailingEps || null;
-          fundamentals.epsGrowth = fd.earningsGrowth !== undefined ? parseFloat((fd.earningsGrowth * 100).toFixed(2)) : null;
-          fundamentals.divYield = sd.dividendYield !== undefined ? parseFloat((sd.dividendYield * 100).toFixed(2)) : null;
+          fundamentals.epsGrowth =
+            fd.earningsGrowth !== undefined
+              ? parseFloat((fd.earningsGrowth * 100).toFixed(2))
+              : null;
+          fundamentals.divYield =
+            sd.dividendYield !== undefined
+              ? parseFloat((sd.dividendYield * 100).toFixed(2))
+              : null;
         } catch (e) {
           // Keep defaults
         }
@@ -408,7 +464,10 @@ async function main() {
         // 4. Fetch latest news articles for the stock from Yahoo Finance
         let news = [];
         try {
-          const searchRes = await yahooFinance.search(stock.name || stock.symbol, { newsCount: 3 });
+          const searchRes = await yahooFinance.search(
+            stock.name || stock.symbol,
+            { newsCount: 3 },
+          );
           if (searchRes && searchRes.news) {
             news = searchRes.news.slice(0, 3).map((item) => ({
               title: item.title,
@@ -420,20 +479,25 @@ async function main() {
         } catch (e) {}
 
         if (weeklyCandles.length === 0 && monthlyCandles.length === 0) {
-          results[index] = { ...stock, error: 'no_data', indicators: null };
+          results[index] = { ...stock, error: "no_data", indicators: null };
           errorCount++;
-          printProgress(index + 1, stocks.length, stock.symbol, '✗ no data');
+          printProgress(index + 1, stocks.length, stock.symbol, "✗ no data");
           continue;
         }
 
-        const indicators = computeIndicators(weeklyCandles, monthlyCandles, dailyCandles, fundamentals);
+        const indicators = computeIndicators(
+          weeklyCandles,
+          monthlyCandles,
+          dailyCandles,
+          fundamentals,
+        );
 
         results[index] = {
           symbol: stock.symbol,
           name: stock.name,
-          sector: stock.sector || 'Others',
+          sector: stock.sector || "Others",
           instrument_key: stock.instrument_key,
-          isin: stock.isin || '',
+          isin: stock.isin || "",
           indicators,
           weeklyCandles,
           monthlyCandles,
@@ -442,10 +506,14 @@ async function main() {
         };
 
         successCount++;
-        printProgress(index + 1, stocks.length, stock.symbol, `✓ MktCap=${(indicators.marketCap ? (indicators.marketCap / 1e7).toFixed(0) + ' Cr' : '—')}`);
-
+        printProgress(
+          index + 1,
+          stocks.length,
+          stock.symbol,
+          `✓ MktCap=${indicators.marketCap ? (indicators.marketCap / 1e7).toFixed(0) + " Cr" : "—"}`,
+        );
       } catch (err) {
-        const msg = err.response?.status === 429 ? 'rate limited' : err.message;
+        const msg = err.response?.status === 429 ? "rate limited" : err.message;
         if (err.response?.status === 429) {
           queue.unshift(task); // retry
           await sleep(5000);
@@ -461,25 +529,46 @@ async function main() {
   const workers = Array.from({ length: CONCURRENCY }, () => worker());
   await Promise.all(workers);
 
-  console.log('\n\n   Saving output...');
-  await saveOutput(results, successCount, errorCount, stocks.length, skippedCount);
+  console.log("\n\n   Saving output...");
+  await saveOutput(
+    results,
+    successCount,
+    errorCount,
+    stocks.length,
+    skippedCount,
+  );
 }
 
-async function saveOutput(results, successCount, errorCount, total, skippedCount = 0) {
-  console.log('\n   🔍  STAGE 2: VALIDATING DATA & MARKET CAP (>= ₹1,000 Cr)...');
+async function saveOutput(
+  results,
+  successCount,
+  errorCount,
+  total,
+  skippedCount = 0,
+) {
+  console.log(
+    "\n   🔍  STAGE 2: VALIDATING DATA & MARKET CAP (>= ₹1,000 Cr)...",
+  );
   const validCandidates = results.filter(Boolean);
   const { validStocks, rejectedCount } = validateStockUniverse(validCandidates);
-  console.log(`       ✓ Validated: ${validStocks.length} qualifying stocks (>= ₹1,000 Cr). Excluded ${rejectedCount} sub-₹1,000 Cr or invalid stocks.`);
+  console.log(
+    `       ✓ Validated: ${validStocks.length} qualifying stocks (>= ₹1,000 Cr). Excluded ${rejectedCount} sub-₹1,000 Cr or invalid stocks.`,
+  );
 
-  console.log('\n   ⚡  STAGE 4 & 5: TECHNICAL ANALYSIS & RESISTANCE BREAKOUT DETECTION...');
-  console.log('   📊  STAGE 6: SECTOR SEASONALITY & HISTORICAL CONSISTENCY...');
-  console.log('   🎯  STAGE 8: CALCULATING SCORES & ACTIONABLE TRADE SETUPS...');
+  console.log(
+    "\n   ⚡  STAGE 4 & 5: TECHNICAL ANALYSIS & RESISTANCE BREAKOUT DETECTION...",
+  );
+  console.log("   📊  STAGE 6: SECTOR SEASONALITY & HISTORICAL CONSISTENCY...");
+  console.log(
+    "   🎯  STAGE 8: CALCULATING SCORES & ACTIONABLE TRADE SETUPS...",
+  );
 
   const compactMap = {};
   for (const s of validStocks) {
-    const candlesToUse = (s.dailyCandles && s.dailyCandles.length >= 10)
-      ? s.dailyCandles
-      : (s.weeklyCandles || []);
+    const candlesToUse =
+      s.dailyCandles && s.dailyCandles.length >= 10
+        ? s.dailyCandles
+        : s.weeklyCandles || [];
     if (candlesToUse.length > 0) {
       compactMap[s.symbol] = candlesToUse;
     }
@@ -504,14 +593,21 @@ async function saveOutput(results, successCount, errorCount, total, skippedCount
 
   // Persist lightweight last-updated metadata file
   try {
-    const lastUpdatedPath = path.join(DATA_DIR, 'last_updated.json');
-    fs.writeFileSync(lastUpdatedPath, JSON.stringify({
-      lastUpdated: output.fetchedAt,
-      totalStocks: total,
-      successCount: enrichedStocks.length,
-      validStocksCount: enrichedStocks.length,
-      stage: 'Analysis Complete'
-    }, null, 2));
+    const lastUpdatedPath = path.join(DATA_DIR, "last_updated.json");
+    fs.writeFileSync(
+      lastUpdatedPath,
+      JSON.stringify(
+        {
+          lastUpdated: output.fetchedAt,
+          totalStocks: total,
+          successCount: enrichedStocks.length,
+          validStocksCount: enrichedStocks.length,
+          stage: "Analysis Complete",
+        },
+        null,
+        2,
+      ),
+    );
   } catch (e) {}
 
   // Also persist to compact database layer (MongoDB / Local Engine)
@@ -521,7 +617,9 @@ async function saveOutput(results, successCount, errorCount, total, skippedCount
       await db.saveCompactCandles(sym, candles);
     }
     await db.saveStockMetaList(enrichedStocks);
-    console.log(`   🍃  Database updated: compact 1-year candles & metadata synced (${enrichedStocks.length} stocks >= ₹1,000 Cr).`);
+    console.log(
+      `   🍃  Database updated: compact 1-year candles & metadata synced (${enrichedStocks.length} stocks >= ₹1,000 Cr).`,
+    );
   } catch (e) {
     console.log(`   ℹ️  Database sync note: ${e.message}`);
   }
@@ -529,13 +627,19 @@ async function saveOutput(results, successCount, errorCount, total, skippedCount
   const breakoutCount = enrichedStocks.filter((s) => s._breakout).length;
   const reversalCount = enrichedStocks.filter((s) => s._reversal).length;
 
-  console.log(`\n   ✅  Done! Processed and validated ${enrichedStocks.length} qualifying stocks`);
-  console.log(`   🚀  Breakout setups found: ${breakoutCount}  |  🔄 Dip Reversals found: ${reversalCount}`);
-  console.log(`   📈  Success: ${enrichedStocks.length}  |  ❌ Errors/Excluded: ${errorCount + rejectedCount}  |  ⏩ Skipped: ${skippedCount}`);
+  console.log(
+    `\n   ✅  Done! Processed and validated ${enrichedStocks.length} qualifying stocks`,
+  );
+  console.log(
+    `   🚀  Breakout setups found: ${breakoutCount}  |  🔄 Dip Reversals found: ${reversalCount}`,
+  );
+  console.log(
+    `   📈  Success: ${enrichedStocks.length}  |  ❌ Errors/Excluded: ${errorCount + rejectedCount}  |  ⏩ Skipped: ${skippedCount}`,
+  );
   console.log(`\n   Output saved to: data/screener_data.json and database`);
 }
 
 main().catch((err) => {
-  console.error('\n❌  Fatal error:', err.message);
+  console.error("\n❌  Fatal error:", err.message);
   process.exit(1);
 });

@@ -1,9 +1,9 @@
-import React from 'react';
-import { useScreener } from '../../../context/ScreenerContext.jsx';
-import { StockRow, StockMobileCard } from './StockRow.jsx';
-import { EmptyState } from '../../../components/common/CommonUI.jsx';
-import { Card, Skeleton } from '../../../components/common/UI.jsx';
-import Icon from '../../../components/common/Icon.jsx';
+import React from "react";
+import { useScreener } from "../../../context/ScreenerContext.jsx";
+import { StockRow, StockMobileCard } from "./StockRow.jsx";
+import { EmptyState } from "../../../components/common/CommonUI.jsx";
+import { Card, Skeleton } from "../../../components/common/UI.jsx";
+import Icon from "../../../components/common/Icon.jsx";
 
 export function ScreenerTable({ stocks, totalCount }) {
   const { loading, sortKey, sortDir, handleSort } = useScreener();
@@ -12,16 +12,26 @@ export function ScreenerTable({ stocks, totalCount }) {
     if (sortKey !== key) return null;
     return (
       <Icon
-        name={sortDir === 'asc' ? 'arrow-up' : 'arrow-down'}
+        name={sortDir === "asc" ? "arrow-up" : "arrow-down"}
         size={12}
-        style={{ marginLeft: 4, verticalAlign: 'middle', color: 'var(--ds-accent)' }}
+        style={{
+          marginLeft: 4,
+          verticalAlign: "middle",
+          color: "var(--ds-accent)",
+        }}
       />
     );
   };
 
   if (loading) {
     return (
-      <Card style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+      <Card
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: "var(--space-3)",
+        }}
+      >
         {Array.from({ length: 8 }).map((_, i) => (
           <Skeleton key={i} height={38} />
         ))}
@@ -52,33 +62,46 @@ export function ScreenerTable({ stocks, totalCount }) {
                 <th style={{ width: 44 }} aria-label="Bookmark">
                   <Icon name="bookmark" size={14} />
                 </th>
-                <th className="sortable" onClick={() => handleSort('symbol')}>
+                <th className="sortable" onClick={() => handleSort("symbol")}>
                   Stock ({totalCount ?? stocks.length})
-                  {renderSortIcon('symbol')}
+                  {renderSortIcon("symbol")}
                 </th>
-                <th className="sortable num" onClick={() => handleSort('price')}>
+                <th
+                  className="sortable num"
+                  onClick={() => handleSort("price")}
+                >
                   Price
-                  {renderSortIcon('price')}
+                  {renderSortIcon("price")}
                 </th>
-                <th className="sortable num" onClick={() => handleSort('dailyChange')}>
-                  1D %
-                  {renderSortIcon('dailyChange')}
+                <th
+                  className="sortable num"
+                  onClick={() => handleSort("dailyChange")}
+                >
+                  1D %{renderSortIcon("dailyChange")}
                 </th>
-                <th className="sortable num" onClick={() => handleSort('monthlyChange')}>
-                  1M %
-                  {renderSortIcon('monthlyChange')}
+                <th
+                  className="sortable num"
+                  onClick={() => handleSort("monthlyChange")}
+                >
+                  1M %{renderSortIcon("monthlyChange")}
                 </th>
-                <th className="sortable num" onClick={() => handleSort('mcap')}>
+                <th className="sortable num" onClick={() => handleSort("mcap")}>
                   MCap (Cr)
-                  {renderSortIcon('mcap')}
+                  {renderSortIcon("mcap")}
                 </th>
-                <th className="sortable num" onClick={() => handleSort('relVol')}>
+                <th
+                  className="sortable num"
+                  onClick={() => handleSort("relVol")}
+                >
                   Rel Vol
-                  {renderSortIcon('relVol')}
+                  {renderSortIcon("relVol")}
                 </th>
-                <th className="sortable num" onClick={() => handleSort('score')}>
+                <th
+                  className="sortable num"
+                  onClick={() => handleSort("score")}
+                >
                   Score
-                  {renderSortIcon('score')}
+                  {renderSortIcon("score")}
                 </th>
               </tr>
             </thead>

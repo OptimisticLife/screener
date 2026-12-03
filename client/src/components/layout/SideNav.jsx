@@ -1,6 +1,7 @@
 import React from 'react';
 import { useScreener } from '../../context/ScreenerContext.jsx';
 import Icon from '../common/Icon.jsx';
+import BrandLogo from '../common/BrandLogo.jsx';
 import { Badge, Button } from '../common/UI.jsx';
 
 const NAV_ITEMS = [
@@ -45,15 +46,10 @@ export function SideNav() {
       >
         <div className="ds-sidebar-header">
           <div className="ds-brand">
-            <div className="ds-brand-mark">
-              <Icon name="line-chart" size={18} />
-            </div>
-            <div>
-              <div className="ds-h3">Nifty Screener</div>
-              <div className="ds-caption" style={{ textTransform: 'none', letterSpacing: 0 }}>
-                NSE Swing & Momentum
-              </div>
-            </div>
+            <span className="inline-flex items-center justify-center text-accent shrink-0">
+              <BrandLogo size={25} />
+            </span>
+            <div className="ds-h3">BreezyTrade</div>
           </div>
           <Button
             variant="ghost"
@@ -67,10 +63,6 @@ export function SideNav() {
         </div>
 
         <nav className="ds-sidebar-nav">
-          <div className="ds-caption" style={{ padding: 'var(--space-2) var(--space-3)' }}>
-            Navigation
-          </div>
-
           {NAV_ITEMS.map((item) => {
             const isActive =
               currentTab === item.id || (item.id === 'all' && currentTab === 'detail');
@@ -82,7 +74,7 @@ export function SideNav() {
                 onClick={() => switchTab(item.id)}
               >
                 <span className="ds-nav-item-left">
-                  <Icon name={item.icon} size={17} />
+                  <Icon name={item.icon} size={19} />
                   <span>{item.label}</span>
                 </span>
               </button>
@@ -93,7 +85,7 @@ export function SideNav() {
         <div className="ds-sidebar-footer">
           <div className="ds-status-row">
             <span className="ds-status-dot" />
-            <span>NSE Universe · Active</span>
+            <span>BreezyTrade · NSE Universe</span>
           </div>
         </div>
       </aside>

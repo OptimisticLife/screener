@@ -46,16 +46,22 @@ export function MarketOverview({ selectedIndex, onSelectIndex }) {
 
   return (
     <Card className="overflow-hidden">
-      <CardHeader className="flex-col gap-4 border-b border-[rgba(24,17,16,0.05)] pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <Tabs value={selectedIndex} onValueChange={onSelectIndex}>
-          <TabsList className="flex-wrap">
-            {INDICES.map((idx) => (
-              <TabsTrigger key={idx.id} value={idx.id}>
-                {idx.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+      <CardHeader className="flex-col gap-3 border-b border-[rgba(24,17,16,0.05)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="max-w-full overflow-x-auto">
+          <Tabs value={selectedIndex} onValueChange={onSelectIndex}>
+            <TabsList className="flex-nowrap">
+              {INDICES.map((idx) => (
+                <TabsTrigger
+                  key={idx.id}
+                  value={idx.id}
+                  className="whitespace-nowrap px-2.5 py-1 text-[11px] sm:px-3.5 sm:py-1.5 sm:text-xs"
+                >
+                  {idx.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </div>
 
         <PeriodSelector value={period} onChange={setPeriod} />
       </CardHeader>

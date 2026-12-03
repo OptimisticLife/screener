@@ -76,6 +76,10 @@ export function App() {
             <Header />
             <main className="ds-main">
               <MainContent />
+              <footer className="mt-10 pt-3 pb-2 border-t border-[rgba(24,17,16,0.06)] flex items-center justify-between text-[11px] font-normal tracking-wide text-ink-muted/75 select-none pointer-events-none">
+                <span>BreezyTrade</span>
+                <span>Nifty 500 Market Intelligence</span>
+              </footer>
             </main>
           </div>
           <BottomNav />

@@ -1,27 +1,44 @@
-import React from 'react';
-import { useScreener } from '../../../context/ScreenerContext.jsx';
-import { fmtPrice, fmtMktCap, fmtPercent, fmtRatio, cleanSector } from '../../../utils/formatters.js';
-import { getActionableSummary } from '../../../utils/technicalAnalysis.js';
-import { Badge, Button } from '../../../components/common/UI.jsx';
-import Icon from '../../../components/common/Icon.jsx';
+import React from "react";
+import { useScreener } from "../../../context/ScreenerContext.jsx";
+import {
+  fmtPrice,
+  fmtMktCap,
+  fmtPercent,
+  fmtRatio,
+  cleanSector,
+} from "../../../utils/formatters.js";
+import { getActionableSummary } from "../../../utils/technicalAnalysis.js";
+import { Badge, Button } from "../../../components/common/UI.jsx";
+import Icon from "../../../components/common/Icon.jsx";
 
 function extractStockMetrics(stock) {
   const ind = stock.indicators || {};
   const setup = stock.setup || {};
-  const cmp = stock.price != null ? stock.price : (ind.latestClose != null ? ind.latestClose : setup.entry || 0);
-  const dayChg = stock.changePercent != null ? stock.changePercent : (ind.dailyChangePercent || 0);
-  const monthChg = stock.monthlyChangePercent != null ? stock.monthlyChangePercent : (ind.monthlyChangePercent || 0);
+  const cmp =
+    stock.price != null
+      ? stock.price
+      : ind.latestClose != null
+        ? ind.latestClose
+        : setup.entry || 0;
+  const dayChg =
+    stock.changePercent != null
+      ? stock.changePercent
+      : ind.dailyChangePercent || 0;
+  const monthChg =
+    stock.monthlyChangePercent != null
+      ? stock.monthlyChangePercent
+      : ind.monthlyChangePercent || 0;
   const mcapVal = stock.marketCap || stock.mcap || ind.marketCap || 0;
-  const relVolVal = stock.relVol != null ? stock.relVol : (ind.relVol || 1.0);
-  const sectorStr = cleanSector(stock.sector || 'Other Sectors');
+  const relVolVal = stock.relVol != null ? stock.relVol : ind.relVol || 1.0;
+  const sectorStr = cleanSector(stock.sector || "Other Sectors");
 
   const opp = getActionableSummary(stock);
-  const isBreakout = stock._breakout || setup.type === 'breakout';
-  const isReversal = stock._reversal || setup.type === 'reversal';
+  const isBreakout = stock._breakout || setup.type === "breakout";
+  const isReversal = stock._reversal || setup.type === "reversal";
 
   const extractScore = (val) => {
-    if (typeof val === 'number' && !isNaN(val)) return val;
-    if (typeof val === 'string') {
+    if (typeof val === "number" && !isNaN(val)) return val;
+    if (typeof val === "string") {
       const match = val.match(/\d+/);
       if (match) return parseInt(match[0], 10);
     }
@@ -37,7 +54,7 @@ function extractStockMetrics(stock) {
     7;
 
   const scoreNum = Math.max(1, Math.min(10, Math.round(rawScore)));
-  const scoreTone = scoreNum >= 7 ? 'bull' : scoreNum >= 5 ? 'warn' : 'bear';
+  const scoreTone = scoreNum >= 7 ? "bull" : scoreNum >= 5 ? "warn" : "bear";
 
   return {
     cmp,
@@ -49,7 +66,7 @@ function extractStockMetrics(stock) {
     isBreakout,
     isReversal,
     scoreNum,
-    scoreTone
+    scoreTone,
   };
 }
 
@@ -59,7 +76,10 @@ export function StockRow({ stock }) {
   const m = extractStockMetrics(stock);
 
   return (
-    <tr onClick={() => openStockDetail(stock)} title={`Open ${stock.symbol} details`}>
+    <tr
+      onClick={() => openStockDetail(stock)}
+      title={`Open ${stock.symbol} details`}
+    >
       <td
         onClick={(e) => {
           e.stopPropagation();
@@ -70,22 +90,32 @@ export function StockRow({ stock }) {
           variant="ghost"
           size="sm"
           iconOnly
-          aria-label={isBookmarked ? 'Remove from Watchlist' : 'Add to Watchlist'}
+          aria-label={
+            isBookmarked ? "Remove from Watchlist" : "Add to Watchlist"
+          }
         >
           <Icon
             name="bookmark"
             size={15}
-            color={isBookmarked ? 'var(--ds-warn)' : 'var(--ds-text-muted)'}
-            fill={isBookmarked ? 'var(--ds-warn)' : 'none'}
+            color={isBookmarked ? "var(--ds-warn)" : "var(--ds-text-muted)"}
+            fill={isBookmarked ? "var(--ds-warn)" : "none"}
           />
         </Button>
       </td>
 
       <td>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "var(--space-2)",
+          }}
+        >
           <span className="ds-h3">{stock.symbol}</span>
           {m.isBreakout && <Badge tone="bull">Breakout</Badge>}
-          {!m.isBreakout && m.isReversal && <Badge tone="accent">Reversal</Badge>}
+          {!m.isBreakout && m.isReversal && (
+            <Badge tone="accent">Reversal</Badge>
+          )}
         </div>
         <div className="ds-stock-name-sub">
           {stock.name || stock.symbol} · {m.sectorStr}
@@ -94,11 +124,15 @@ export function StockRow({ stock }) {
 
       <td className="num ds-num">₹{fmtPrice(m.cmp)}</td>
 
-      <td className={`num ds-num ${m.dayChg >= 0 ? 'ds-bull-text' : 'ds-bear-text'}`}>
+      <td
+        className={`num ds-num ${m.dayChg >= 0 ? "ds-bull-text" : "ds-bear-text"}`}
+      >
         {fmtPercent(m.dayChg)}
       </td>
 
-      <td className={`num ds-num ${m.monthChg >= 0 ? 'ds-bull-text' : 'ds-bear-text'}`}>
+      <td
+        className={`num ds-num ${m.monthChg >= 0 ? "ds-bull-text" : "ds-bear-text"}`}
+      >
         {fmtPercent(m.monthChg)}
       </td>
 
@@ -121,16 +155,23 @@ export function StockMobileCard({ stock }) {
   const m = extractStockMetrics(stock);
 
   return (
-    <div className="ds-stock-card" onClick={() => openStockDetail(stock)} role="button" tabIndex={0}>
+    <div
+      className="ds-stock-card"
+      onClick={() => openStockDetail(stock)}
+      role="button"
+      tabIndex={0}
+    >
       <div className="ds-stock-card-top">
         <div className="ds-stock-card-left">
           <span className="ds-h3">{stock.symbol}</span>
           {m.isBreakout && <Badge tone="bull">Breakout</Badge>}
-          {!m.isBreakout && m.isReversal && <Badge tone="accent">Reversal</Badge>}
+          {!m.isBreakout && m.isReversal && (
+            <Badge tone="accent">Reversal</Badge>
+          )}
         </div>
         <div className="ds-stock-card-right">
           <span className="ds-h3 ds-num">₹{fmtPrice(m.cmp)}</span>
-          <Badge tone={m.dayChg >= 0 ? 'bull' : 'bear'} className="ds-num">
+          <Badge tone={m.dayChg >= 0 ? "bull" : "bear"} className="ds-num">
             {fmtPercent(m.dayChg)}
           </Badge>
         </div>
@@ -153,13 +194,15 @@ export function StockMobileCard({ stock }) {
             e.stopPropagation();
             toggleBookmark(stock.symbol);
           }}
-          aria-label={isBookmarked ? 'Remove from Watchlist' : 'Add to Watchlist'}
+          aria-label={
+            isBookmarked ? "Remove from Watchlist" : "Add to Watchlist"
+          }
         >
           <Icon
             name="bookmark"
             size={15}
-            color={isBookmarked ? 'var(--ds-warn)' : 'var(--ds-text-muted)'}
-            fill={isBookmarked ? 'var(--ds-warn)' : 'none'}
+            color={isBookmarked ? "var(--ds-warn)" : "var(--ds-text-muted)"}
+            fill={isBookmarked ? "var(--ds-warn)" : "none"}
           />
         </Button>
       </div>

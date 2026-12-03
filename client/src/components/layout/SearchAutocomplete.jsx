@@ -2,8 +2,14 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useScreener } from '../../context/ScreenerContext.jsx';
 import { fmt, fmtPrice } from '../../utils/formatters.js';
 import Icon from '../common/Icon.jsx';
+import { StockLogo } from '../../features/dashboard/components/StockLogo.jsx';
 
-export function SearchAutocomplete({ onSelectStock, placeholder = 'Search stock (e.g. Reliance, Tata)...' }) {
+export function SearchAutocomplete({
+  onSelectStock,
+  placeholder = 'Search stock (e.g. Reliance, Tata)...',
+  autoFocus = false,
+  inlineResults = false
+}) {
   const { allStocks, searchQuery, setSearchQuery, openStockDetail } = useScreener();
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -85,6 +91,120 @@ export function SearchAutocomplete({ onSelectStock, placeholder = 'Search stock 
     }
   };
 
+  const trimmedQuery = searchQuery.trim();
+
+  if (inlineResults) {
+    return (
+      <div ref={wrapperRef} className="flex flex-col min-h-0">
+        {/* Full-width pill search input */}
+        <div className="flex items-center h-11 rounded-full border border-[rgba(24,17,16,0.12)] bg-surface px-3.5 focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/15 transition-all">
+          <Icon name="search" className="text-ink-muted shrink-0 mr-2" size={15} />
+          <input
+            type="text"
+            className="w-full min-w-0 bg-transparent text-[14px] font-normal text-ink placeholder:text-ink-muted focus:outline-none"
+            placeholder={placeholder}
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setIsOpen(true);
+              setActiveIndex(-1);
+            }}
+            onFocus={() => {
+              if (trimmedQuery.length >= 2) setIsOpen(true);
+            }}
+            onKeyDown={handleKeyDown}
+            autoFocus={autoFocus}
+            autoComplete="off"
+            spellCheck="false"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              className="ml-1.5 shrink-0 rounded-full p-1 text-ink-muted hover:text-ink hover:bg-subtle/70 transition-colors cursor-pointer"
+              onClick={() => {
+                setSearchQuery('');
+                setIsOpen(false);
+              }}
+              aria-label="Clear search"
+            >
+              <Icon name="x" size={14} />
+            </button>
+          )}
+        </div>
+
+        {/* Info strip before typing */}
+        {trimmedQuery.length < 2 ? (
+          <div className="mt-3.5 flex items-center gap-3 rounded-2xl border border-[rgba(24,17,16,0.08)] bg-subtle/45 px-3.5 py-3">
+            <div className="h-9 w-9 rounded-full bg-surface border border-[rgba(24,17,16,0.08)] flex items-center justify-center shrink-0 text-accent">
+              <Icon name="trending-up" size={16} />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[13px] font-normal text-ink">Quick Nifty 500 Lookup</div>
+              <div className="text-[12px] font-normal text-ink-secondary">
+                Type 2+ characters by symbol or company name
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-3 max-h-[48vh] overflow-y-auto pr-2.5 divide-y divide-[rgba(24,17,16,0.06)]">
+            {matches.length === 0 ? (
+              <div className="py-8 text-center text-[13px] font-normal text-ink-secondary">
+                No stocks match "{searchQuery}"
+              </div>
+            ) : (
+              matches.map((s, idx) => {
+                const p = s.indicators?.latestClose || s.price || 0;
+                const chg = s.indicators?.dailyChangePercent != null ? s.indicators.dailyChangePercent : 0;
+                const isBreakout = s.setup?.type === 'breakout' || s._breakout;
+                const isReversal = s.setup?.type === 'reversal' || s._reversal;
+
+                return (
+                  <button
+                    key={s.symbol}
+                    type="button"
+                    onClick={() => handleSelect(s)}
+                    className={`w-full flex items-center justify-between gap-3 px-2.5 py-2.5 text-left rounded-xl transition-colors cursor-pointer ${
+                      idx === activeIndex ? 'bg-subtle/80' : 'hover:bg-subtle/50 active:bg-subtle'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <StockLogo symbol={s.symbol} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-[14px] font-normal text-ink truncate">{s.symbol}</span>
+                          {isBreakout && (
+                            <span className="shrink-0 rounded-full bg-bull-soft px-1.5 py-0.5 text-[10px] font-normal text-bull">
+                              Breakout
+                            </span>
+                          )}
+                          {isReversal && (
+                            <span className="shrink-0 rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-normal text-accent">
+                              Reversal
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[12px] font-normal text-ink-secondary truncate">
+                          {s.name || s.symbol}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 text-right ds-num">
+                      <div className="text-[13.5px] font-normal text-ink">₹{fmtPrice(p)}</div>
+                      <div className={`text-[11.5px] font-normal ${chg >= 0 ? 'text-bull' : 'text-bear'}`}>
+                        {chg >= 0 ? '+' : ''}{fmt(chg)}%
+                      </div>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="header-search-wrap" ref={wrapperRef} style={{ position: 'relative' }}>
       <Icon name="search" className="header-search-icon" size={14} />
@@ -99,9 +219,10 @@ export function SearchAutocomplete({ onSelectStock, placeholder = 'Search stock 
           setActiveIndex(-1);
         }}
         onFocus={() => {
-          if (searchQuery.trim().length >= 2) setIsOpen(true);
+          if (trimmedQuery.length >= 2) setIsOpen(true);
         }}
         onKeyDown={handleKeyDown}
+        autoFocus={autoFocus}
         autoComplete="off"
         spellCheck="false"
       />
@@ -121,9 +242,12 @@ export function SearchAutocomplete({ onSelectStock, placeholder = 'Search stock 
         </button>
       )}
 
-      {/* Floating Suggestions Dropdown */}
-      {isOpen && searchQuery.trim().length >= 2 && (
-        <div className="stock-autocomplete-dropdown open" style={{ display: 'block' }}>
+      {/* Suggestions Dropdown (desktop) */}
+      {isOpen && trimmedQuery.length >= 2 && (
+        <div
+          className="stock-autocomplete-dropdown open"
+          style={{ display: 'block' }}
+        >
           {matches.length === 0 ? (
             <div className="autocomplete-no-match">No stocks match "{searchQuery}"</div>
           ) : (

@@ -143,10 +143,6 @@ export async function initDB() {
   } catch (err) {
     isMongoConnected = false;
     console.log(
-      `📦 MongoDB unavailable (${err.message}). Using high-speed local storage in data/`,
-    );
-
-    console.log(
       `📦 MongoDB unavailable (${err.message}). Using high-speed local storage in server/data/`,
     );
 
@@ -215,7 +211,6 @@ export async function getDBStatus() {
   return {
     type: "Local File Engine (MongoDB Ready)",
     connected: false,
-    uri: "data/ directory",
     uri: "server/data/ directory",
     retentionHorizon: `${MAX_CANDLE_RETENTION} trading days (~1 Year) | Min MktCap: ₹1,000 Cr`,
     minMarketCapCr: MIN_MARKET_CAP_CR,
