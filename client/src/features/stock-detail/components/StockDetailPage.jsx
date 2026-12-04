@@ -159,8 +159,8 @@ export function StockDetailPage({ stock }) {
   const events = details?.events || {};
 
   return (
-    <div className="space-y-8">
-      {/* 1. Stock Identity & Current Price */}
+    <div className="space-y-4 sm:space-y-6">
+      {/* 1. Stock Identity & Current Price Hero Banner */}
       <StockHeader
         stock={stock}
         price={price}
@@ -171,31 +171,35 @@ export function StockDetailPage({ stock }) {
         onBack={backFromStockDetail}
       />
 
-      {/* 2. Interactive OHLC Candlestick Chart */}
-      <OHLCChart
-        candles={chartCandles}
-        intraday={chartIntraday}
-        loading={loadingChart}
-        timeframe={timeframe}
-        onTimeframeChange={setTimeframe}
-      />
+      {/* 2. Primary Bento Row: Chart (8 cols) + Confidence Summary (4 cols) */}
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <OHLCChart
+            candles={chartCandles}
+            intraday={chartIntraday}
+            loading={loadingChart}
+            timeframe={timeframe}
+            onTimeframeChange={setTimeframe}
+          />
+        </div>
+        <div className="lg:col-span-4">
+          <Card className="h-full">
+            <CardContent className="pt-6">
+              <ConfidenceRadialCard
+                score={scoreNum}
+                confidence={confidence}
+                setup={setup}
+                seasonality={seasonality}
+                ind={ind}
+                stock={stock}
+              />
+            </CardContent>
+          </Card>
+        </div>
+      </div>
 
-      {/* 3. Quick Price Performance */}
-      <PerformanceSummary
-        stock={stock}
-        dailyCandles={dailyCandles}
-        longCandles={longCandles}
-      />
-
-      {/* 4. Key Metrics */}
-      <KeyMetrics
-        stock={stock}
-        details={details}
-        loading={loadingDetails}
-      />
-
-      {/* 5. Technical Trend & Opportunity Summary */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {/* 3. Technical Trend & Setup (7 cols) + Quick Price Performance (5 cols) */}
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <Card className="h-full">
             <CardHeader className="border-b border-[rgba(24,17,16,0.05)] pb-4">
@@ -299,22 +303,22 @@ export function StockDetailPage({ stock }) {
         </div>
 
         <div className="lg:col-span-5">
-          <Card className="h-full">
-            <CardContent className="pt-6">
-              <ConfidenceRadialCard
-                score={scoreNum}
-                confidence={confidence}
-                setup={setup}
-                seasonality={seasonality}
-                ind={ind}
-                stock={stock}
-              />
-            </CardContent>
-          </Card>
+          <PerformanceSummary
+            stock={stock}
+            dailyCandles={dailyCandles}
+            longCandles={longCandles}
+          />
         </div>
       </div>
 
-      {/* 6. Company News & Price-Moving Events */}
+      {/* 4. Key Metrics */}
+      <KeyMetrics
+        stock={stock}
+        details={details}
+        loading={loadingDetails}
+      />
+
+      {/* 5. Company News & Price-Moving Events */}
       <StockNews
         news={news}
         loading={loadingNews}
@@ -327,8 +331,8 @@ export function StockDetailPage({ stock }) {
         loading={loadingDetails}
       />
 
-      {/* 8. Shareholding Pattern & 9. Peer Comparison */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {/* 7. Shareholding Pattern & 8. Peer Comparison */}
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <ShareholdingPattern
             shareholding={details?.shareholding}

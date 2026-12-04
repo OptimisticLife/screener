@@ -47,9 +47,9 @@ export function MarketOverview({ selectedIndex, onSelectIndex }) {
   return (
     <Card className="overflow-hidden">
       <CardHeader className="flex-col gap-3 border-b border-[rgba(24,17,16,0.05)] pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="max-w-full overflow-x-auto">
+        <div className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <Tabs value={selectedIndex} onValueChange={onSelectIndex}>
-            <TabsList className="flex-nowrap">
+            <TabsList className="flex-nowrap w-max">
               {INDICES.map((idx) => (
                 <TabsTrigger
                   key={idx.id}

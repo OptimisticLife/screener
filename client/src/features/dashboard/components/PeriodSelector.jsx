@@ -6,9 +6,9 @@ export const STANDARD_PERIODS = ['1D', '5D', '30D', '6M', '1Y'];
 export function PeriodSelector({ value, onChange, periods = STANDARD_PERIODS, className }) {
   return (
     <Tabs value={value} onValueChange={onChange} className={className}>
-      <TabsList className="p-0.5">
+      <TabsList className="flex-nowrap p-0.5">
         {periods.map((p) => (
-          <TabsTrigger key={p} value={p} className="px-2.5 py-1 text-[11px]">
+          <TabsTrigger key={p} value={p} className="whitespace-nowrap px-2.5 py-1 text-[11px]">
             {p}
           </TabsTrigger>
         ))}

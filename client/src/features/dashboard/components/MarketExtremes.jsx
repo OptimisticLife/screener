@@ -38,10 +38,14 @@ export function MarketExtremes({ stocks = [], onSelectStock }) {
             )}
           </div>
 
-          <Tabs value={bucket} onValueChange={setBucket}>
-            <TabsList className="flex-wrap p-0.5">
+          <Tabs value={bucket} onValueChange={setBucket} className="w-full sm:w-auto">
+            <TabsList className="grid w-full grid-cols-2 gap-1 rounded-2xl p-1 sm:inline-flex sm:w-auto sm:rounded-full sm:p-0.5">
               {BUCKETS.map((b) => (
-                <TabsTrigger key={b.id} value={b.id} className="px-2.5 py-1 text-[11px]">
+                <TabsTrigger
+                  key={b.id}
+                  value={b.id}
+                  className="justify-center whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[11px] sm:rounded-full sm:py-1"
+                >
                   {b.label} ({extremes[b.id]?.length || 0})
                 </TabsTrigger>
               ))}

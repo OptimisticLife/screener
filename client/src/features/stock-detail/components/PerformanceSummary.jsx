@@ -42,24 +42,24 @@ export function PerformanceSummary({ stock, dailyCandles = [], longCandles = [] 
   const activeHasVal = activeItem?.val != null && !isNaN(activeItem.val);
 
   return (
-    <Card>
-      <CardHeader className="flex-col gap-3 border-b border-[rgba(24,17,16,0.05)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+    <Card className="h-full flex flex-col">
+      <CardHeader className="flex-row items-start justify-between gap-3 border-b border-[rgba(24,17,16,0.05)] pb-4">
         <div>
           <CardTitle>Price Performance</CardTitle>
           <p className="mt-1 text-[13px] text-ink-secondary">
-            Historical cumulative returns across horizons
+            Cumulative returns across horizons
           </p>
         </div>
 
         {activeHasVal && (
-          <Badge tone={activeItem.val >= 0 ? 'bull' : 'bear'} className="ds-num">
+          <Badge tone={activeItem.val >= 0 ? 'bull' : 'bear'} className="ds-num shrink-0">
             {activeItem.label}: {activeItem.val >= 0 ? '+' : ''}{fmt(activeItem.val)}%
           </Badge>
         )}
       </CardHeader>
 
-      <CardContent className="pt-5">
-        <div className="grid grid-cols-4 overflow-hidden rounded-2xl border border-[rgba(24,17,16,0.08)] divide-x divide-y divide-[rgba(24,17,16,0.08)] sm:grid-cols-8 sm:divide-y-0">
+      <CardContent className="pt-5 flex-1 flex items-center">
+        <div className="w-full grid grid-cols-4 gap-px overflow-hidden rounded-2xl border border-[rgba(24,17,16,0.08)] bg-[rgba(24,17,16,0.08)]">
           {returns.map((item) => {
             const hasVal = item.val != null && !isNaN(item.val);
             const isPos = hasVal && item.val >= 0;
@@ -73,21 +73,21 @@ export function PerformanceSummary({ stock, dailyCandles = [], longCandles = [] 
                 disabled={!hasVal}
                 onClick={() => hasVal && setSelectedHorizon(item.label)}
                 title={hasVal ? `${item.label} cumulative return` : 'Insufficient listing history'}
-                className={`relative flex flex-col items-center justify-center px-2 py-3.5 text-center transition-colors ${
+                className={`relative flex flex-col items-center justify-center px-1.5 py-4 text-center transition-colors ${
                   !hasVal
-                    ? 'bg-subtle/25 text-ink-muted/60 cursor-default'
+                    ? 'bg-subtle/60 text-ink-muted/60 cursor-default'
                     : isSelected
-                    ? 'bg-subtle/60 cursor-pointer'
+                    ? 'bg-[#f4efe9] cursor-pointer'
                     : isStrong
-                    ? 'bg-[rgba(46,125,91,0.04)] hover:bg-subtle/40 cursor-pointer'
-                    : 'hover:bg-subtle/40 cursor-pointer'
+                    ? 'bg-[#f6faf7] hover:bg-subtle/60 cursor-pointer'
+                    : 'bg-surface hover:bg-subtle/40 cursor-pointer'
                 }`}
               >
                 <span className="text-[11px] uppercase tracking-wider text-ink-muted">
                   {item.label}
                 </span>
                 <span
-                  className={`ds-num mt-1.5 text-[15px] ${
+                  className={`ds-num mt-1.5 text-[13px] sm:text-[14.5px] whitespace-nowrap ${
                     !hasVal ? 'text-ink-muted/60' : isPos ? 'text-bull' : 'text-bear'
                   }`}
                 >
