@@ -28,8 +28,8 @@ export function getReturnForPeriod(stock, period = '1D') {
     return stock.changePercent != null ? Number(stock.changePercent) : Number(ind.dailyChangePercent || 0);
   }
 
-  if (p === '30D' && stock.monthlyChangePercent != null) {
-    return Number(stock.monthlyChangePercent);
+  if (p === '30D' || p === '1M') {
+    if (stock.monthlyChangePercent != null) return Number(stock.monthlyChangePercent);
   }
 
   if (candles.length >= 2) {
@@ -37,7 +37,8 @@ export function getReturnForPeriod(stock, period = '1D') {
     if (last > 0) {
       let lookback = 22;
       if (p === '5D') lookback = 5;
-      else if (p === '30D') lookback = 22;
+      else if (p === '30D' || p === '1M') lookback = 22;
+      else if (p === '3M') lookback = 63;
       else if (p === '6M') lookback = 126;
       else if (p === '1Y') lookback = candles.length - 1;
 
@@ -58,7 +59,8 @@ export function getSparklineData(stock, period = '30D') {
   const p = String(period || '30D').toUpperCase();
   let count = 22;
   if (p === '1D' || p === '5D') count = 12;
-  else if (p === '30D') count = 22;
+  else if (p === '30D' || p === '1M') count = 22;
+  else if (p === '3M') count = 42;
   else if (p === '6M') count = 60;
   else if (p === '1Y') count = 90;
 

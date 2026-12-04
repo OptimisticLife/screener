@@ -8,7 +8,7 @@ import { TopMarketNews } from './TopMarketNews.jsx';
 import { SectorPerformance } from './SectorPerformance.jsx';
 import { MarketBreadth } from './MarketBreadth.jsx';
 import { MarketExtremes } from './MarketExtremes.jsx';
-import { Skeleton } from '../../../components/common/UI.jsx';
+import { DashboardSkeleton } from '../../../components/common/PageSkeletons.jsx';
 
 const INDEX_LABELS = {
   NIFTY_500: 'NIFTY 500',
@@ -27,15 +27,7 @@ export function DashboardView() {
   );
 
   if (loading && allStocks.length === 0) {
-    return (
-      <div className="space-y-5">
-        <Skeleton height={310} />
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <Skeleton height={280} />
-          <Skeleton height={280} />
-        </div>
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   return (

@@ -93,6 +93,63 @@ export function SearchAutocomplete({
 
   const trimmedQuery = searchQuery.trim();
 
+  const renderMatchRows = () => {
+    if (matches.length === 0) {
+      return (
+        <div className="py-8 text-center text-[13px] font-normal text-ink-secondary">
+          No stocks match &ldquo;{searchQuery}&rdquo;
+        </div>
+      );
+    }
+
+    return matches.map((s, idx) => {
+      const p = s.indicators?.latestClose || s.price || 0;
+      const chg = s.indicators?.dailyChangePercent != null ? s.indicators.dailyChangePercent : 0;
+      const isBreakout = s.setup?.type === 'breakout' || s._breakout;
+      const isReversal = s.setup?.type === 'reversal' || s._reversal;
+
+      return (
+        <button
+          key={s.symbol}
+          type="button"
+          onClick={() => handleSelect(s)}
+          className={`w-full flex items-center justify-between gap-3 px-2.5 py-2.5 text-left rounded-xl transition-colors cursor-pointer ${
+            idx === activeIndex ? 'bg-subtle/80' : 'hover:bg-subtle/50 active:bg-subtle'
+          }`}
+        >
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <StockLogo symbol={s.symbol} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="ds-num text-[14px] font-normal text-ink truncate">{s.symbol}</span>
+                {isBreakout && (
+                  <span className="shrink-0 rounded-full bg-bull-soft px-1.5 py-0.5 text-[10px] font-normal text-bull">
+                    Breakout
+                  </span>
+                )}
+                {isReversal && (
+                  <span className="shrink-0 rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-normal text-accent">
+                    Reversal
+                  </span>
+                )}
+              </div>
+              <div className="text-[12px] font-normal text-ink-secondary truncate">
+                {s.name || s.symbol}
+              </div>
+            </div>
+          </div>
+
+          <div className="shrink-0 text-right ds-num">
+            <div className="text-[13.5px] font-normal text-ink">₹{fmtPrice(p)}</div>
+            <div className={`text-[11.5px] font-normal ${chg >= 0 ? 'text-bull' : 'text-bear'}`}>
+              {chg >= 0 ? '+' : ''}{fmt(chg)}%
+            </div>
+          </div>
+        </button>
+      );
+    });
+  };
+
   if (inlineResults) {
     return (
       <div ref={wrapperRef} className="flex flex-col min-h-0">
@@ -146,59 +203,8 @@ export function SearchAutocomplete({
             </div>
           </div>
         ) : (
-          <div className="mt-3 max-h-[48vh] overflow-y-auto pr-2.5 divide-y divide-[rgba(24,17,16,0.06)]">
-            {matches.length === 0 ? (
-              <div className="py-8 text-center text-[13px] font-normal text-ink-secondary">
-                No stocks match "{searchQuery}"
-              </div>
-            ) : (
-              matches.map((s, idx) => {
-                const p = s.indicators?.latestClose || s.price || 0;
-                const chg = s.indicators?.dailyChangePercent != null ? s.indicators.dailyChangePercent : 0;
-                const isBreakout = s.setup?.type === 'breakout' || s._breakout;
-                const isReversal = s.setup?.type === 'reversal' || s._reversal;
-
-                return (
-                  <button
-                    key={s.symbol}
-                    type="button"
-                    onClick={() => handleSelect(s)}
-                    className={`w-full flex items-center justify-between gap-3 px-2.5 py-2.5 text-left rounded-xl transition-colors cursor-pointer ${
-                      idx === activeIndex ? 'bg-subtle/80' : 'hover:bg-subtle/50 active:bg-subtle'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <StockLogo symbol={s.symbol} />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-[14px] font-normal text-ink truncate">{s.symbol}</span>
-                          {isBreakout && (
-                            <span className="shrink-0 rounded-full bg-bull-soft px-1.5 py-0.5 text-[10px] font-normal text-bull">
-                              Breakout
-                            </span>
-                          )}
-                          {isReversal && (
-                            <span className="shrink-0 rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-normal text-accent">
-                              Reversal
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[12px] font-normal text-ink-secondary truncate">
-                          {s.name || s.symbol}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="shrink-0 text-right ds-num">
-                      <div className="text-[13.5px] font-normal text-ink">₹{fmtPrice(p)}</div>
-                      <div className={`text-[11.5px] font-normal ${chg >= 0 ? 'text-bull' : 'text-bear'}`}>
-                        {chg >= 0 ? '+' : ''}{fmt(chg)}%
-                      </div>
-                    </div>
-                  </button>
-                );
-              })
-            )}
+          <div className="ds-thin-scroll mt-3 max-h-[48vh] overflow-y-auto pr-2.5 divide-y divide-[rgba(24,17,16,0.06)]">
+            {renderMatchRows()}
           </div>
         )}
       </div>
@@ -242,52 +248,18 @@ export function SearchAutocomplete({
         </button>
       )}
 
-      {/* Suggestions Dropdown (desktop) */}
+      {/* Suggestions Dropdown (desktop — detached pill + spacious rounded card) */}
       {isOpen && trimmedQuery.length >= 2 && (
-        <div
-          className="stock-autocomplete-dropdown open"
-          style={{ display: 'block' }}
-        >
-          {matches.length === 0 ? (
-            <div className="autocomplete-no-match">No stocks match "{searchQuery}"</div>
-          ) : (
-            <>
-              <div className="autocomplete-header">
-                <span>Matching Stocks ({matches.length})</span>
-                <span style={{ fontSize: '0.58rem', color: 'var(--text-tertiary)' }}>↑↓ to navigate, Enter to select</span>
-              </div>
-              {matches.map((s, idx) => {
-                const p = s.indicators?.latestClose || s.price || 0;
-                const chg = s.indicators?.dailyChangePercent != null ? s.indicators.dailyChangePercent : 0;
-                const isBreakout = s.setup?.type === 'breakout' || s._breakout;
-                const isReversal = s.setup?.type === 'reversal' || s._reversal;
-
-                return (
-                  <div
-                    key={s.symbol}
-                    className={`autocomplete-item ${idx === activeIndex ? 'active' : ''}`}
-                    onClick={() => handleSelect(s)}
-                  >
-                    <div className="ac-left">
-                      <div className="ac-sym-row">
-                        <span className="ac-sym">{s.symbol}</span>
-                        <span className="ac-sector">{s.sector || 'General'}</span>
-                        {isBreakout && <span className="ac-badge ac-badge-breakout">Breakout</span>}
-                        {isReversal && <span className="ac-badge ac-badge-reversal">Reversal</span>}
-                      </div>
-                      <div className="ac-name">{s.name || s.symbol}</div>
-                    </div>
-                    <div className="ac-right">
-                      <div className="ac-price">₹{fmtPrice(p)}</div>
-                      <div className={`ac-chg ${chg >= 0 ? 'text-green' : 'text-red'}`}>
-                        {chg >= 0 ? '+' : ''}{fmt(chg)}%
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </>
+        <div className="absolute left-0 right-0 top-[calc(100%+10px)] z-50 min-w-[370px] rounded-[22px] border border-[rgba(24,17,16,0.08)] bg-surface p-3 shadow-[0_20px_50px_rgba(24,17,16,0.12)]">
+          {matches.length > 0 && (
+            <div className="flex items-center justify-between gap-2 px-2.5 pb-2 text-[12px] font-normal text-ink-secondary">
+              <span>Matching stocks ({matches.length})</span>
+              <span className="text-[11px] text-ink-muted shrink-0">↑↓ · Enter</span>
+            </div>
           )}
+          <div className="ds-thin-scroll max-h-[360px] overflow-y-auto pr-2 space-y-0.5">
+            {renderMatchRows()}
+          </div>
         </div>
       )}
     </div>

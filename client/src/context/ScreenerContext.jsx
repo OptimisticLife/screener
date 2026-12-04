@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo, useCall
 import { fetchStocks, fetchLastUpdated, triggerRefreshAPI, getRefreshStatusAPI } from '../services/api.js';
 import { scoreStock } from '../utils/technicalAnalysis.js';
 import { cleanSector } from '../utils/formatters.js';
+import { toast } from './ToastContext.jsx';
 
 const ScreenerContext = createContext();
 
@@ -50,9 +51,6 @@ export function ScreenerProvider({ children }) {
     }
   });
 
-  // Toasts
-  const [toasts, setToasts] = useState([]);
-
   // Multi-stage Pipeline status
   const [refreshState, setRefreshState] = useState({
     running: false,
@@ -68,12 +66,9 @@ export function ScreenerProvider({ children }) {
 
   const pollingRef = useRef(null);
 
-  const showToast = useCallback((message, type = 'info', duration = 3000) => {
-    const id = Date.now() + Math.random().toString(36).substring(2, 6);
-    setToasts((prev) => [...prev, { id, message, type }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, duration);
+  const showToast = useCallback((message, type = 'info', duration = 4000, options = {}) => {
+    const fn = toast[type] || toast.info;
+    return fn(message, { duration, ...options });
   }, []);
 
   // Initial load
@@ -119,23 +114,109 @@ export function ScreenerProvider({ children }) {
     return Array.from(set).sort();
   }, [allStocks]);
 
+  // Bookmark persistence helper
+  const persistBookmarks = useCallback((nextSet) => {
+    try {
+      localStorage.setItem('screener-bookmarks', JSON.stringify(Array.from(nextSet)));
+      return true;
+    } catch (e) {
+      toast.error({
+        title: 'Failed to save changes',
+        description: 'Could not update your watchlist in browser storage.'
+      });
+      return false;
+    }
+  }, []);
+
+  const restoreBookmark = useCallback(
+    (sym, stockName) => {
+      setBookmarks((prev) => {
+        if (prev.has(sym)) return prev;
+        const next = new Set(prev);
+        next.add(sym);
+        if (persistBookmarks(next)) {
+          toast.success({
+            id: `watchlist-${sym}`,
+            title: 'Restored to watchlist',
+            description: `${stockName || sym} is back in your watchlist.`,
+            duration: 3500
+          });
+        }
+        return next;
+      });
+    },
+    [persistBookmarks]
+  );
+
   // Bookmark toggle
-  const toggleBookmark = useCallback((sym) => {
-    setBookmarks((prev) => {
-      const next = new Set(prev);
-      if (next.has(sym)) {
+  const toggleBookmark = useCallback(
+    (sym) => {
+      const stockObj = rawStocks.find((s) => s.symbol === sym);
+      const stockName = stockObj?.name || sym;
+      const wasBookmarked = bookmarks.has(sym);
+
+      const next = new Set(bookmarks);
+      if (wasBookmarked) {
         next.delete(sym);
-        showToast(`Removed ${sym} from Watchlist`, 'info', 2000);
       } else {
         next.add(sym);
-        showToast(`Added ${sym} to Watchlist`, 'success', 2000);
       }
-      try {
-        localStorage.setItem('screener-bookmarks', JSON.stringify(Array.from(next)));
-      } catch (e) {}
-      return next;
-    });
-  }, [showToast]);
+
+      if (!persistBookmarks(next)) return;
+      setBookmarks(next);
+
+      if (wasBookmarked) {
+        toast.info({
+          id: `watchlist-${sym}`,
+          title: 'Removed from watchlist',
+          description: `${stockName} has been removed.`,
+          duration: 4500,
+          action: {
+            label: 'Undo',
+            onClick: () => restoreBookmark(sym, stockName)
+          }
+        });
+      } else {
+        toast.success({
+          id: `watchlist-${sym}`,
+          title: 'Added to watchlist',
+          description: `${stockName} has been added.`,
+          duration: 4000
+        });
+      }
+    },
+    [bookmarks, rawStocks, persistBookmarks, restoreBookmark]
+  );
+
+  // Batch add bookmarks (returns number of newly added symbols)
+  const addBookmarks = useCallback(
+    (symbols = [], { silent = false } = {}) => {
+      if (!Array.isArray(symbols) || symbols.length === 0) return 0;
+      const next = new Set(bookmarks);
+      let addedCount = 0;
+
+      for (const sym of symbols) {
+        if (sym && !next.has(sym)) {
+          next.add(sym);
+          addedCount += 1;
+        }
+      }
+
+      if (addedCount === 0) return 0;
+      if (!persistBookmarks(next)) return 0;
+      setBookmarks(next);
+
+      if (!silent) {
+        toast.success({
+          title: 'Added to watchlist',
+          description: `Added ${addedCount} ${addedCount === 1 ? 'stock' : 'stocks'} to your watchlist.`,
+          duration: 4000
+        });
+      }
+      return addedCount;
+    },
+    [bookmarks, persistBookmarks]
+  );
 
   // Tab counts
   const tabCounts = useMemo(() => ({
@@ -272,7 +353,6 @@ export function ScreenerProvider({ children }) {
         sortKey,
         sortDir,
         bookmarks,
-        toasts,
         refreshState,
         sectors,
         tabCounts,
@@ -285,6 +365,7 @@ export function ScreenerProvider({ children }) {
         backFromStockDetail,
         handleSort,
         toggleBookmark,
+        addBookmarks,
         startRefresh,
         showToast,
         loadData

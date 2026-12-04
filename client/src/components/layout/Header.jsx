@@ -84,31 +84,43 @@ export function Header() {
           />
 
           <div className="ds-header-status-slot">
-            <Badge
-              tone={refreshState.running ? 'accent' : 'neutral'}
-              icon="clock"
-              className="ds-updated-pill ds-num w-full justify-center"
-              title={refreshState.stage || 'Last updated (IST)'}
-            >
-              {refreshState.running
-                ? `${Number(refreshState.progress || 0).toFixed(1)}%`
-                : formatISTDate(lastUpdated)}
-            </Badge>
+            {refreshState.running ? (
+              <div
+                className="relative overflow-hidden inline-flex items-center justify-center gap-2 w-full h-7 rounded-full border border-[rgba(143,74,50,0.25)] bg-accent-soft/60 px-3 text-[11.5px] font-normal text-accent ds-num"
+                title={refreshState.stage || 'Syncing market data...'}
+              >
+                <span
+                  className="absolute inset-y-0 left-0 bg-accent/15 transition-all duration-300 ease-out"
+                  style={{ width: `${Math.min(100, Math.max(4, Number(refreshState.progress || 0)))}%` }}
+                />
+                <span className="relative h-1.5 w-1.5 rounded-full bg-accent animate-pulse shrink-0" />
+                <span className="relative whitespace-nowrap">
+                  Syncing {Math.round(Number(refreshState.progress || 0))}%
+                </span>
+              </div>
+            ) : (
+              <div
+                className="inline-flex items-center justify-end gap-1.5 w-full text-[12px] font-normal text-ink ds-num whitespace-nowrap"
+                title="Last updated (IST)"
+              >
+                <Icon name="clock" size={13} className="text-ink shrink-0" />
+                <span>{formatISTDate(lastUpdated)}</span>
+              </div>
+            )}
           </div>
 
-          <Button
-            variant="secondary"
-            size="sm"
-            iconOnly
+          <button
+            type="button"
             onClick={() => startRefresh('full')}
             disabled={refreshState.running}
-            title="Refresh market data"
+            title={refreshState.running ? (refreshState.stage || 'Syncing...') : 'Refresh market data'}
             aria-label="Refresh market data"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-transparent border-0 text-ink hover:bg-subtle/60 hover:text-accent transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-default"
           >
-            <span className={refreshState.running ? 'spin' : ''} style={{ display: 'inline-flex' }}>
-              <Icon name="refresh-cw" size={15} />
+            <span className={`inline-flex ${refreshState.running ? 'animate-spin' : ''}`}>
+              <Icon name="rotate-cw" size={16} />
             </span>
-          </Button>
+          </button>
         </div>
       </header>
 

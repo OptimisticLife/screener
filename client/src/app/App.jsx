@@ -1,17 +1,19 @@
 import React, { lazy, Suspense } from 'react';
 import { ThemeProvider } from '../context/ThemeContext.jsx';
+import { ToastProvider } from '../context/ToastContext.jsx';
 import { ScreenerProvider, useScreener } from '../context/ScreenerContext.jsx';
 
 import { SideNav } from '../components/layout/SideNav.jsx';
 import { Header } from '../components/layout/Header.jsx';
 import { BottomNav } from '../components/layout/BottomNav.jsx';
 import { ToastContainer } from '../components/layout/ToastContainer.jsx';
-import { Spinner } from '../components/common/CommonUI.jsx';
 import { Button, Card } from '../components/common/UI.jsx';
+import { DashboardSkeleton, StockDetailSkeleton } from '../components/common/PageSkeletons.jsx';
 
 // Code-split modular views
 const DashboardView = lazy(() => import('../features/dashboard/components/DashboardView.jsx').then((m) => ({ default: m.DashboardView })));
 const StockDetailPage = lazy(() => import('../features/stock-detail/components/StockDetailPage.jsx').then((m) => ({ default: m.StockDetailPage })));
+const WatchlistView = lazy(() => import('../features/watchlist/components/WatchlistView.jsx').then((m) => ({ default: m.WatchlistView })));
 
 function NullifiedPage({ title }) {
   const { switchTab } = useScreener();
@@ -33,28 +35,23 @@ function NullifiedPage({ title }) {
 function MainContent() {
   const { currentTab, selectedStock } = useScreener();
 
+  const loadingFallback =
+    currentTab === 'detail' ? <StockDetailSkeleton /> : <DashboardSkeleton />;
+
   return (
-    <Suspense
-      fallback={
-        <div style={{ padding: '60px 0', display: 'flex', justifyContent: 'center' }}>
-          <Spinner text="Loading view..." />
-        </div>
-      }
-    >
+    <Suspense fallback={loadingFallback}>
       {currentTab === 'detail' ? (
         selectedStock ? (
           <StockDetailPage stock={selectedStock} />
         ) : (
-          <div style={{ padding: '60px 0', display: 'flex', justifyContent: 'center' }}>
-            <Spinner text="Loading stock..." />
-          </div>
+          <StockDetailSkeleton />
         )
       ) : currentTab === 'breakouts' ? (
         <NullifiedPage title="Resistance Breakouts" />
       ) : currentTab === 'reversals' ? (
         <NullifiedPage title="Dip Reversals" />
       ) : currentTab === 'watchlist' ? (
-        <NullifiedPage title="Watchlist" />
+        <WatchlistView />
       ) : currentTab === 'portfolio' ? (
         <NullifiedPage title="Portfolio Tracker" />
       ) : currentTab === 'planner' ? (
@@ -69,23 +66,27 @@ function MainContent() {
 export function App() {
   return (
     <ThemeProvider>
-      <ScreenerProvider>
-        <div className="ds-shell">
-          <SideNav />
-          <div className="ds-workspace">
-            <Header />
-            <main className="ds-main">
-              <MainContent />
-              <footer className="mt-10 pt-3 pb-2 border-t border-[rgba(24,17,16,0.06)] flex items-center justify-between text-[11px] font-normal tracking-wide text-ink-muted/75 select-none pointer-events-none">
-                <span>BreezyTrade</span>
-                <span>Nifty 500 Market Intelligence</span>
-              </footer>
-            </main>
+      <ToastProvider>
+        <ScreenerProvider>
+          <div className="ds-shell">
+            <SideNav />
+            <div className="ds-workspace">
+              <Header />
+              <main className="ds-main flex-1 flex flex-col">
+                <div className="flex-1">
+                  <MainContent />
+                </div>
+                <footer className="mt-auto pt-10 pb-2 border-t border-[rgba(24,17,16,0.06)] flex items-center justify-between text-[11px] font-normal tracking-wide text-ink-muted/75 select-none pointer-events-none">
+                  <span>BreezyTrade</span>
+                  <span>Nifty 500 Market Intelligence</span>
+                </footer>
+              </main>
+            </div>
+            <BottomNav />
+            <ToastContainer />
           </div>
-          <BottomNav />
-          <ToastContainer />
-        </div>
-      </ScreenerProvider>
+        </ScreenerProvider>
+      </ToastProvider>
     </ThemeProvider>
   );
 }

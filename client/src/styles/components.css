@@ -231,6 +231,65 @@
   100% { background-position: -200% 0; }
 }
 
+@keyframes ds-toast-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ds-toast-out {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.ds-toast-enter {
+  animation: ds-toast-in 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ds-toast-exit {
+  animation: ds-toast-out 200ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-toast-enter,
+  .ds-toast-exit {
+    animation: none;
+  }
+}
+
+.ds-thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(24, 17, 16, 0.16) transparent;
+}
+
+.ds-thin-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.ds-thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ds-thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(24, 17, 16, 0.16);
+  border-radius: 9999px;
+}
+
+.ds-thin-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(24, 17, 16, 0.28);
+}
+
 /* ── Bottom Sheet (Mobile-first modal/filter sheet) ───────────────────────── */
 .ds-sheet-backdrop {
   position: fixed;
