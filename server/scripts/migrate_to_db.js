@@ -191,14 +191,10 @@ async function migrate() {
   console.log(`   🎯 Detected setups: ${breakoutCount} Breakouts | ${reversalCount} Dip Reversals`);
   await db.saveStockMetaList(stockMetaList);
 
-  console.log(`💼 Ensuring user's portfolio holdings are seeded...`);
-  const portfolio = await db.getPortfolio();
-
   const finalStatus = await db.getDBStatus();
   console.log('\n✅ Migration Completed Successfully!');
   console.log(`   • Stocks Indexed: ${finalStatus.counts.stocks}`);
   console.log(`   • Symbols with Compact Candles: ${finalStatus.counts.candleSymbols}`);
-  console.log(`   • Portfolio Holdings Tracked: ${finalStatus.counts.portfolio}`);
   console.log(`   • Database Type: ${finalStatus.type}`);
   process.exit(0);
 }

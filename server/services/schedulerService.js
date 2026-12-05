@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import pipelineService, { PIPELINE_STAGES } from './pipelineService.js';
 import cacheService from './cacheService.js';
 import { fetchTradingViewLiveScan } from './tradingViewService.js';
+import db from '../db/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -164,6 +165,7 @@ class SchedulerService {
     const args = [scriptPath];
     if (mode === 'dry-run') args.push('--dry-run');
     if (mode === 'resume') args.push('--resume');
+    if (mode === 'incremental') args.push('--incremental');
 
     this.currentRefresh.currentStock = 'Starting market data fetch...';
     this.refreshProcess = spawn('node', args, {
@@ -209,15 +211,12 @@ class SchedulerService {
         cacheService.invalidate('candles:');
         cacheService.invalidate('history:');
         cacheService.invalidate('tv:');
-        try {
-          const metaPath = path.join(rootDir, 'server', 'data', 'last_updated.json');
-          fs.writeFileSync(metaPath, JSON.stringify({
-            lastUpdated: this.currentRefresh.completedTime,
-            totalStocks: this.currentRefresh.totalStocks || 500,
-            completedCount: this.currentRefresh.completedCount,
-            stage: 'Analysis Complete'
-          }, null, 2));
-        } catch (e) {}
+        db.saveMetadata('last_updated', {
+          lastUpdated: this.currentRefresh.completedTime,
+          totalStocks: this.currentRefresh.totalStocks || 500,
+          completedCount: this.currentRefresh.completedCount,
+          stage: 'Analysis Complete'
+        }).catch(() => {});
       } else {
         this.currentRefresh.stage = PIPELINE_STAGES.ERROR;
         this.currentRefresh.error = `Process exited with code ${code}`;
@@ -255,19 +254,46 @@ class SchedulerService {
   }
 
   /**
-   * Schedules automated 1-hour recurring analysis pipeline (during NSE market hours)
-   * and daily 9:00 AM IST weekday refresh.
+   * Lightweight 1-request TradingView live scan during market hours (no 500-stock Yahoo refetch)
+   */
+  async runLiveScanOnly() {
+    if (this.currentRefresh.running) return false;
+    this.currentRefresh.running = true;
+    this.currentRefresh.stage = PIPELINE_STAGES.FETCHING_DATA;
+    this.currentRefresh.progress = 50;
+    this.currentRefresh.currentStock = 'Syncing TradingView live scan...';
+
+    try {
+      const res = await fetchTradingViewLiveScan();
+      this.currentRefresh.running = false;
+      this.currentRefresh.progress = 100;
+      this.currentRefresh.stage = PIPELINE_STAGES.COMPLETE;
+      this.currentRefresh.completedTime = new Date().toISOString();
+      this.currentRefresh.currentStock = 'Live Scan Complete';
+
+      if (res?.success) {
+        await db.saveMetadata('last_updated', {
+          lastUpdated: this.currentRefresh.completedTime,
+          totalStocks: res.count || 500,
+          completedCount: res.count || 500,
+          stage: 'Live Scan Complete'
+        });
+      }
+      return Boolean(res?.success);
+    } catch (err) {
+      this.currentRefresh.running = false;
+      this.currentRefresh.stage = PIPELINE_STAGES.ERROR;
+      this.currentRefresh.error = err.message;
+      return false;
+    }
+  }
+
+  /**
+   * Schedules ONLY the once-daily 3:45 PM IST (15:45) weekday post-market refresh.
+   * No hourly scheduler is active; manual refreshes pull today's live data only.
    */
   startHourlyPipelineSchedule() {
     this.stopSchedules();
-
-    const ONE_HOUR_MS = 60 * 60 * 1000;
-    this.hourlyInterval = setInterval(() => {
-      if (!this.currentRefresh.running && this.isMarketWindowIST()) {
-        console.log('⏱️ [HOURLY PIPELINE] Executing automated 1-hour market data refresh and analysis...');
-        this.startRefresh('full');
-      }
-    }, ONE_HOUR_MS);
 
     const checkIntervalMs = 60 * 1000;
     let lastTriggeredDateStr = '';
@@ -276,10 +302,10 @@ class SchedulerService {
       const { weekday, hour, minute, dateStr } = this.getISTParts();
       if (weekday === 'Sat' || weekday === 'Sun') return;
 
-      if (hour === 9 && minute === 0 && lastTriggeredDateStr !== dateStr) {
+      if (hour === 15 && minute === 45 && lastTriggeredDateStr !== dateStr) {
         lastTriggeredDateStr = dateStr;
-        console.log(`⏰ [CRON 9:00 AM IST] Triggering daily morning market refresh for ${dateStr}...`);
-        this.startRefresh('full');
+        console.log(`⏰ [CRON 3:45 PM IST] Finalizing daily candles & setups for ${dateStr}...`);
+        this.startRefresh('incremental');
       }
     }, checkIntervalMs);
   }

@@ -3,10 +3,11 @@ import { fetchStocks, fetchLastUpdated, triggerRefreshAPI, getRefreshStatusAPI }
 import { scoreStock } from '../utils/technicalAnalysis.js';
 import { cleanSector } from '../utils/formatters.js';
 import { toast } from './ToastContext.jsx';
+import { useAuth } from './AuthContext.jsx';
 
 const ScreenerContext = createContext();
 
-const KNOWN_TABS = new Set(['all', 'breakouts', 'reversals', 'watchlist', 'portfolio', 'planner']);
+const KNOWN_TABS = new Set(['all', 'breakouts', 'reversals', 'watchlist', 'planner', 'profile']);
 
 function parseRoute(pathname = '/') {
   const clean = String(pathname || '/').replace(/\/+$/, '') || '/';
@@ -22,6 +23,7 @@ function parseRoute(pathname = '/') {
 }
 
 export function ScreenerProvider({ children }) {
+  const { user, setAuthModalOpen } = useAuth();
   const initialRoute = parseRoute(typeof window !== 'undefined' ? window.location.pathname : '/');
   const [rawStocks, setRawStocks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -41,15 +43,35 @@ export function ScreenerProvider({ children }) {
   const [sortKey, setSortKey] = useState('mcap');
   const [sortDir, setSortDir] = useState('desc');
 
-  // Bookmarks
-  const [bookmarks, setBookmarks] = useState(() => {
-    try {
-      const saved = localStorage.getItem('screener-bookmarks');
-      return new Set(saved ? JSON.parse(saved) : []);
-    } catch (e) {
-      return new Set();
+  // Bookmarks (Watchlist — synced to MongoDB user by stockId)
+  const [bookmarks, setBookmarks] = useState(() => new Set());
+  const [userLists, setUserLists] = useState(null);
+  const [userPlans, setUserPlans] = useState(null);
+
+  useEffect(() => {
+    if (!user) {
+      setBookmarks(new Set());
+      setUserLists(null);
+      setUserPlans(null);
+      return;
     }
-  });
+
+    let active = true;
+    fetch('/api/watchlist', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        const syms = (data.stockIds || []).map((id) => String(id).replace(/^NSE:/, ''));
+        setBookmarks(new Set(syms));
+        setUserLists(Array.isArray(data.lists) ? data.lists : []);
+        setUserPlans(data.plans && typeof data.plans === 'object' ? data.plans : {});
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   // Multi-stage Pipeline status
   const [refreshState, setRefreshState] = useState({
@@ -114,108 +136,75 @@ export function ScreenerProvider({ children }) {
     return Array.from(set).sort();
   }, [allStocks]);
 
-  // Bookmark persistence helper
-  const persistBookmarks = useCallback((nextSet) => {
-    try {
-      localStorage.setItem('screener-bookmarks', JSON.stringify(Array.from(nextSet)));
-      return true;
-    } catch (e) {
-      toast.error({
-        title: 'Failed to save changes',
-        description: 'Could not update your watchlist in browser storage.'
-      });
-      return false;
-    }
-  }, []);
-
-  const restoreBookmark = useCallback(
-    (sym, stockName) => {
-      setBookmarks((prev) => {
-        if (prev.has(sym)) return prev;
-        const next = new Set(prev);
-        next.add(sym);
-        if (persistBookmarks(next)) {
-          toast.success({
-            id: `watchlist-${sym}`,
-            title: 'Restored to watchlist',
-            description: `${stockName || sym} is back in your watchlist.`,
-            duration: 3500
-          });
-        }
-        return next;
-      });
-    },
-    [persistBookmarks]
-  );
-
-  // Bookmark toggle
-  const toggleBookmark = useCallback(
+  const toStockId = useCallback(
     (sym) => {
-      const stockObj = rawStocks.find((s) => s.symbol === sym);
-      const stockName = stockObj?.name || sym;
-      const wasBookmarked = bookmarks.has(sym);
-
-      const next = new Set(bookmarks);
-      if (wasBookmarked) {
-        next.delete(sym);
-      } else {
-        next.add(sym);
-      }
-
-      if (!persistBookmarks(next)) return;
-      setBookmarks(next);
-
-      if (wasBookmarked) {
-        toast.info({
-          id: `watchlist-${sym}`,
-          title: 'Removed from watchlist',
-          description: `${stockName} has been removed.`,
-          duration: 4500,
-          action: {
-            label: 'Undo',
-            onClick: () => restoreBookmark(sym, stockName)
-          }
-        });
-      } else {
-        toast.success({
-          id: `watchlist-${sym}`,
-          title: 'Added to watchlist',
-          description: `${stockName} has been added.`,
-          duration: 4000
-        });
-      }
+      const found = rawStocks.find((s) => s.symbol === sym);
+      return found?.stockId || `NSE:${sym}`;
     },
-    [bookmarks, rawStocks, persistBookmarks, restoreBookmark]
+    [rawStocks]
   );
 
-  // Batch add bookmarks (returns number of newly added symbols)
-  const addBookmarks = useCallback(
-    (symbols = [], { silent = false } = {}) => {
-      if (!Array.isArray(symbols) || symbols.length === 0) return 0;
-      const next = new Set(bookmarks);
-      let addedCount = 0;
-
-      for (const sym of symbols) {
-        if (sym && !next.has(sym)) {
-          next.add(sym);
-          addedCount += 1;
-        }
+  // Bookmark toggle (authenticated — stores only stockId in MongoDB)
+  const toggleBookmark = useCallback(
+    async (sym) => {
+      if (!user) {
+        setAuthModalOpen(true);
+        return;
       }
 
-      if (addedCount === 0) return 0;
-      if (!persistBookmarks(next)) return 0;
-      setBookmarks(next);
+      const stockId = toStockId(sym);
+      const wasBookmarked = bookmarks.has(sym);
+      const optimistic = new Set(bookmarks);
+      if (wasBookmarked) optimistic.delete(sym);
+      else optimistic.add(sym);
+      setBookmarks(optimistic);
 
-      if (!silent) {
-        toast.success({
-          title: 'Added to watchlist',
-          description: `Added ${addedCount} ${addedCount === 1 ? 'stock' : 'stocks'} to your watchlist.`,
-          duration: 4000
+      try {
+        const res = await fetch('/api/watchlist/toggle', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ stockId })
         });
+        if (!res.ok) throw new Error('Failed to update watchlist');
+        const data = await res.json();
+        const syms = (data.stockIds || []).map((id) => String(id).replace(/^NSE:/, ''));
+        setBookmarks(new Set(syms));
+      } catch {
+        setBookmarks(bookmarks);
       }
-      return addedCount;
     },
-    [bookmarks, persistBookmarks]
+    [user, setAuthModalOpen, toStockId, bookmarks]
+  );
+
+  // Batch add bookmarks (stores only stockIds in MongoDB)
+  const addBookmarks = useCallback(
+    async (symbols = [], { listId = null } = {}) => {
+      if (!user) {
+        setAuthModalOpen(true);
+        return 0;
+      }
+      if (!Array.isArray(symbols) || symbols.length === 0) return 0;
+
+      const stockIds = symbols.map((sym) => toStockId(sym));
+      try {
+        const res = await fetch('/api/watchlist/batch', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ stockIds, listId })
+        });
+        if (!res.ok) throw new Error('Failed to add stocks');
+        const data = await res.json();
+        const syms = (data.stockIds || []).map((id) => String(id).replace(/^NSE:/, ''));
+        setBookmarks(new Set(syms));
+        if (Array.isArray(data.lists)) setUserLists(data.lists);
+        return data.addedCount || symbols.length;
+      } catch {
+        return 0;
+      }
+    },
+    [user, setAuthModalOpen, toStockId]
   );
 
   // Tab counts
@@ -353,6 +342,10 @@ export function ScreenerProvider({ children }) {
         sortKey,
         sortDir,
         bookmarks,
+        userLists,
+        setUserLists,
+        userPlans,
+        setUserPlans,
         refreshState,
         sectors,
         tabCounts,

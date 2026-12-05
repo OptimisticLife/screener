@@ -23,6 +23,7 @@ const OUTPUT_PATH = path.join(DATA_DIR, "screener_data.json");
 
 const isDryRun = process.argv.includes("--dry-run");
 const isResume = process.argv.includes("--resume");
+const isIncremental = process.argv.includes("--incremental");
 
 const CONCURRENCY = 5;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -337,16 +338,21 @@ async function main() {
   if (isResume)
     console.log("   ⏩  RESUME MODE — skipping already-fetched stocks\n");
 
-  if (!fs.existsSync(NIFTY500_PATH)) {
-    console.error(`❌  ${NIFTY500_PATH} not found.`);
-    console.error("   Run: npm run setup\n");
-    process.exit(1);
-  }
+  await db.initDB();
 
-  let stocks = JSON.parse(fs.readFileSync(NIFTY500_PATH, "utf8"));
+  let stocks = await db.getMetadata("nifty500_list");
+  if (!Array.isArray(stocks) || stocks.length === 0) {
+    if (!fs.existsSync(NIFTY500_PATH)) {
+      console.error(`❌  ${NIFTY500_PATH} not found and nifty500_list not in MongoDB.`);
+      console.error("   Run: npm run setup\n");
+      process.exit(1);
+    }
+    stocks = JSON.parse(fs.readFileSync(NIFTY500_PATH, "utf8"));
+  }
   if (isDryRun) stocks = stocks.slice(0, 10);
 
-  console.log(`   📋  Loaded ${stocks.length} stocks from nifty500.json`);
+  console.log(`   📋  Loaded ${stocks.length} stocks (${db.isConnected() ? "MongoDB" : "nifty500.json"})`);
+  const existingCompactMap = isIncremental ? await db.getAllCompactCandles() : {};
 
   let existingData = {};
   if (isResume && fs.existsSync(OUTPUT_PATH)) {
@@ -395,10 +401,27 @@ async function main() {
         const monthlyCandles = await fetchYahooData(stock.symbol, "1mo", "5y");
         await sleep(50);
 
-        // 2.5. Fetch daily candles (45d) for rolling 30-day change
+        // 2.5. Fetch daily candles (10d incremental merge when >=200 bars exist, else full 1y)
         let dailyCandles = [];
         try {
-          dailyCandles = await fetchYahooData(stock.symbol, "1d", "45d");
+          const prevCompact = existingCompactMap[stock.symbol];
+          if (isIncremental && Array.isArray(prevCompact) && prevCompact.length >= 200) {
+            const recentBars = await fetchYahooData(stock.symbol, "1d", "10d");
+            const byDate = new Map();
+            for (const bar of prevCompact) {
+              if (bar?.d) byDate.set(bar.d, [new Date(bar.d).getTime(), bar.c, bar.h, bar.l, bar.c, bar.v]);
+            }
+            for (const bar of recentBars) {
+              const dStr = new Date(bar[0]).toISOString().split("T")[0];
+              byDate.set(dStr, bar);
+            }
+            dailyCandles = Array.from(byDate.entries())
+              .sort((a, b) => a[0].localeCompare(b[0]))
+              .slice(-250)
+              .map((x) => x[1]);
+          } else {
+            dailyCandles = await fetchYahooData(stock.symbol, "1d", "1y");
+          }
           await sleep(50);
         } catch (e) {}
 
@@ -588,37 +611,30 @@ async function saveOutput(
     stocks: enrichedStocks,
   };
 
-  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(OUTPUT_PATH, JSON.stringify(output, null, 2));
-
-  // Persist lightweight last-updated metadata file
+  // Persist to database layer (MongoDB primary; local JSON only when disconnected)
   try {
-    const lastUpdatedPath = path.join(DATA_DIR, "last_updated.json");
-    fs.writeFileSync(
-      lastUpdatedPath,
-      JSON.stringify(
-        {
-          lastUpdated: output.fetchedAt,
-          totalStocks: total,
-          successCount: enrichedStocks.length,
-          validStocksCount: enrichedStocks.length,
-          stage: "Analysis Complete",
-        },
-        null,
-        2,
-      ),
-    );
-  } catch (e) {}
-
-  // Also persist to compact database layer (MongoDB / Local Engine)
-  try {
-    await db.initDB();
+    if (!db.isConnected()) {
+      await db.initDB();
+    }
     for (const [sym, candles] of Object.entries(compactMap)) {
       await db.saveCompactCandles(sym, candles);
     }
-    await db.saveStockMetaList(enrichedStocks);
+    const savedMeta = await db.saveStockMetaList(enrichedStocks);
+    await db.saveMetadata("last_updated", {
+      lastUpdated: output.fetchedAt,
+      totalStocks: total,
+      successCount: savedMeta.length,
+      validStocksCount: savedMeta.length,
+      stage: "Analysis Complete",
+    });
+
+    if (!db.isConnected()) {
+      if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(OUTPUT_PATH, JSON.stringify(output, null, 2));
+    }
+
     console.log(
-      `   🍃  Database updated: compact 1-year candles & metadata synced (${enrichedStocks.length} stocks >= ₹1,000 Cr).`,
+      `   🍃  Database updated: compact 1-year candles & metadata synced (${savedMeta.length} stocks >= ₹${db.MIN_MARKET_CAP_CR} Cr).`,
     );
   } catch (e) {
     console.log(`   ℹ️  Database sync note: ${e.message}`);

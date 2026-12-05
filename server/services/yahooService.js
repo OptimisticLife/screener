@@ -303,20 +303,34 @@ export async function fetchIndexSeries(indexId = 'NIFTY_500', period = '1D') {
     const val = closes[i];
     if (val == null || isNaN(val)) continue;
     const dt = new Date(timestamps[i] * 1000);
-    const label =
+    let label;
+    if (periodKey === '1D') {
+      label = dt.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false });
+    } else if (periodKey === '5D') {
+      label = dt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+    } else if (periodKey === '1Y') {
+      label = dt.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: '2-digit' });
+    } else {
+      label = dt.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short' });
+    }
+    const axisLabel =
       periodKey === '1D'
-        ? dt.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false })
+        ? label
+        : periodKey === '1Y'
+        ? dt.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', month: 'short', year: '2-digit' })
         : dt.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short' });
+
     points.push({
+      ts: timestamps[i],
       time: label,
+      axisLabel,
       value: parseFloat(Number(val).toFixed(2))
     });
   }
 
-  const currentValue =
-    points.length > 0
-      ? points[points.length - 1].value
-      : (typeof meta.regularMarketPrice === 'number' ? parseFloat(meta.regularMarketPrice.toFixed(2)) : null);
+  const lastPointVal = points.length > 0 ? points[points.length - 1].value : null;
+  const regPrice = typeof meta.regularMarketPrice === 'number' ? parseFloat(meta.regularMarketPrice.toFixed(2)) : null;
+  const currentValue = periodKey === '1D' ? (regPrice ?? lastPointVal) : (lastPointVal ?? regPrice);
 
   const baseValue =
     periodKey === '1D'

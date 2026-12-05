@@ -1,7 +1,9 @@
 import React, { lazy, Suspense } from 'react';
 import { ThemeProvider } from '../context/ThemeContext.jsx';
 import { ToastProvider } from '../context/ToastContext.jsx';
+import { AuthProvider } from '../context/AuthContext.jsx';
 import { ScreenerProvider, useScreener } from '../context/ScreenerContext.jsx';
+import { AuthModal } from '../components/auth/AuthModal.jsx';
 
 import { SideNav } from '../components/layout/SideNav.jsx';
 import { Header } from '../components/layout/Header.jsx';
@@ -14,6 +16,7 @@ import { DashboardSkeleton, StockDetailSkeleton } from '../components/common/Pag
 const DashboardView = lazy(() => import('../features/dashboard/components/DashboardView.jsx').then((m) => ({ default: m.DashboardView })));
 const StockDetailPage = lazy(() => import('../features/stock-detail/components/StockDetailPage.jsx').then((m) => ({ default: m.StockDetailPage })));
 const WatchlistView = lazy(() => import('../features/watchlist/components/WatchlistView.jsx').then((m) => ({ default: m.WatchlistView })));
+const ProfilePage = lazy(() => import('../features/profile/components/ProfilePage.jsx').then((m) => ({ default: m.ProfilePage })));
 
 function NullifiedPage({ title }) {
   const { switchTab } = useScreener();
@@ -52,8 +55,8 @@ function MainContent() {
         <NullifiedPage title="Dip Reversals" />
       ) : currentTab === 'watchlist' ? (
         <WatchlistView />
-      ) : currentTab === 'portfolio' ? (
-        <NullifiedPage title="Portfolio Tracker" />
+      ) : currentTab === 'profile' ? (
+        <ProfilePage />
       ) : currentTab === 'planner' ? (
         <NullifiedPage title="Investment Planner" />
       ) : (
@@ -67,25 +70,28 @@ export function App() {
   return (
     <ThemeProvider>
       <ToastProvider>
-        <ScreenerProvider>
-          <div className="ds-shell">
-            <SideNav />
-            <div className="ds-workspace">
-              <Header />
-              <main className="ds-main flex-1 flex flex-col">
-                <div className="flex-1">
-                  <MainContent />
-                </div>
-                <footer className="mt-auto pt-10 pb-2 border-t border-[rgba(24,17,16,0.06)] flex items-center justify-between text-[11px] font-normal tracking-wide text-ink-muted/75 select-none pointer-events-none">
-                  <span>BreezyTrade</span>
-                  <span>Nifty 500 Market Intelligence</span>
-                </footer>
-              </main>
+        <AuthProvider>
+          <ScreenerProvider>
+            <div className="ds-shell">
+              <SideNav />
+              <div className="ds-workspace">
+                <Header />
+                <main className="ds-main flex-1 flex flex-col">
+                  <div className="flex-1">
+                    <MainContent />
+                  </div>
+                  <footer className="mt-auto pt-10 pb-2 border-t border-[rgba(24,17,16,0.06)] flex items-center justify-between text-[11px] font-normal tracking-wide text-ink-muted/75 select-none pointer-events-none">
+                    <span>BreezyTrade</span>
+                    <span>Nifty 500 Market Intelligence</span>
+                  </footer>
+                </main>
+              </div>
+              <BottomNav />
+              <ToastContainer />
+              <AuthModal />
             </div>
-            <BottomNav />
-            <ToastContainer />
-          </div>
-        </ScreenerProvider>
+          </ScreenerProvider>
+        </AuthProvider>
       </ToastProvider>
     </ThemeProvider>
   );

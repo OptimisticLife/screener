@@ -16,6 +16,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import cacheService from './cacheService.js';
+import db from '../db/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -25,7 +26,7 @@ const TV_DATA_PATH = path.join(rootDir, 'server', 'data', 'tradingView.json');
 export async function fetchTradingViewLiveScan() {
   const payload = {
     filter: [
-      { left: 'market_cap_basic', operation: 'egreater', right: 10000000000 },
+      { left: 'market_cap_basic', operation: 'egreater', right: 50000000000 },
       { left: 'type', operation: 'in_range', right: ['stock', 'dr', 'fund'] },
       { left: 'subtype', operation: 'in_range', right: ['common', 'foreign-issuer', 'preferred', '', 'etf', 'unit'] },
       { left: 'exchange', operation: 'in_range', right: ['NSE', 'BSE'] }
@@ -68,11 +69,28 @@ export async function fetchTradingViewLiveScan() {
     });
 
     if (res.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
-      fs.writeFileSync(TV_DATA_PATH, JSON.stringify(res.data, null, 2));
+      // Deduplicate symbols prioritizing NSE over BSE before saving
+      const bySym = new Map();
+      for (const item of res.data.data) {
+        const rawTicker = item?.s || '';
+        const [exchange, rawSym] = rawTicker.includes(':') ? rawTicker.split(':') : ['NSE', rawTicker];
+        const sym = (rawSym || '').trim().toUpperCase();
+        if (!sym) continue;
+        if (bySym.has(sym) && exchange === 'BSE' && (bySym.get(sym)?.s || '').startsWith('NSE:')) {
+          continue;
+        }
+        bySym.set(sym, item);
+      }
+      const dedupedPayload = { ...res.data, data: Array.from(bySym.values()) };
+
+      await db.saveMetadata('tradingview_scan', dedupedPayload);
+      if (!db.isConnected()) {
+        fs.writeFileSync(TV_DATA_PATH, JSON.stringify(dedupedPayload, null, 2));
+      }
       cacheService.invalidate('tv:');
       cacheService.invalidate('stocks:');
-      console.log(`✅ Synchronized ${res.data.data.length} listings from TradingView (>= ₹1,000 Cr).`);
-      return { success: true, count: res.data.data.length };
+      console.log(`✅ Synchronized ${dedupedPayload.data.length} unique listings from TradingView (>= ₹5,000 Cr).`);
+      return { success: true, count: dedupedPayload.data.length };
     }
   } catch (err) {
     console.warn(`TradingView live scan warning: ${err.message}. Using existing cached dataset.`);
@@ -82,19 +100,20 @@ export async function fetchTradingViewLiveScan() {
 }
 
 /**
- * Parses tradingView.json into a fast Symbol -> Metrics map
+ * Parses TradingView scan (from MongoDB metadata, with local file fallback) into a fast Symbol -> Metrics map
  * Deduplicates symbols, prioritizing NSE over BSE
  */
-export function getTradingViewMap() {
-  const sig = cacheService.getFilesSignature([TV_DATA_PATH]);
-  const cached = cacheService.get('tv:map', sig);
+export async function getTradingViewMap() {
+  const cached = cacheService.get('tv:map');
   if (cached) return cached;
 
   const map = new Map();
   try {
-    if (fs.existsSync(TV_DATA_PATH)) {
-      const tvData = JSON.parse(fs.readFileSync(TV_DATA_PATH, 'utf8'));
-      if (tvData && Array.isArray(tvData.data)) {
+    let tvData = await db.getMetadata('tradingview_scan');
+    if (!tvData && fs.existsSync(TV_DATA_PATH)) {
+      tvData = JSON.parse(fs.readFileSync(TV_DATA_PATH, 'utf8'));
+    }
+    if (tvData && Array.isArray(tvData.data)) {
         for (const item of tvData.data) {
           const rawTicker = item?.s || '';
           const [exchange, rawSym] = rawTicker.includes(':') ? rawTicker.split(':') : ['NSE', rawTicker];
@@ -182,11 +201,10 @@ export function getTradingViewMap() {
           });
         }
       }
-    }
   } catch (e) {
     console.error('getTradingViewMap error:', e.message);
   }
-  cacheService.set('tv:map', map, 10 * 60 * 1000, sig);
+  cacheService.set('tv:map', map, 10 * 60 * 1000);
   return map;
 }
 

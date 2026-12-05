@@ -95,7 +95,20 @@ export function OHLCChart({
   );
 
   const latestBar = normalized[normalized.length - 1] || null;
-  const displayBar = hovered || latestBar;
+  const formatDisplayTime = (t) => {
+    if (typeof t === 'number') {
+      return new Date(t * 1000).toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+    }
+    return String(t);
+  };
+  const displayBar = hovered || (latestBar ? { ...latestBar, time: formatDisplayTime(latestBar.time) } : null);
 
   const toggleIndicator = (key) => {
     setIndicators((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -113,6 +126,19 @@ export function OHLCChart({
         textColor: '#6b5e57',
         fontFamily: 'General Sans, sans-serif',
         fontSize: 11
+      },
+      localization: {
+        timeFormatter: (t) =>
+          typeof t === 'number'
+            ? new Date(t * 1000).toLocaleString('en-IN', {
+                timeZone: 'Asia/Kolkata',
+                day: '2-digit',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+              })
+            : String(t)
       },
       grid: {
         vertLines: { color: 'rgba(24, 17, 16, 0.04)' },

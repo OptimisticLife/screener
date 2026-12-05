@@ -33,32 +33,26 @@ export async function getStocks(req, res) {
       { ttlMs: STOCKS_CACHE_TTL_MS, version: dataSignature },
       async () => {
         const rawStocks = await db.getStockMetaList();
-        let compactMap = {};
-        const tvMap = getTradingViewMap();
-        let screenerDataMap = new Map();
+        const compactMap = await db.getAllCompactCandles();
+        const tvMap = await getTradingViewMap();
+        const screenerDataMap = new Map();
 
-    // 1. Load screener_data.json baseline
-    try {
-      const scrPath = path.join(rootDir, 'server', 'data', 'screener_data.json');
-      if (fs.existsSync(scrPath)) {
-        const scrData = JSON.parse(fs.readFileSync(scrPath, 'utf8'));
-        if (scrData && Array.isArray(scrData.stocks)) {
-          for (const item of scrData.stocks) {
-            if (item && item.symbol) {
-              screenerDataMap.set(item.symbol, item);
+        // Only read local screener_data.json baseline when MongoDB is disconnected
+        if (!db.isConnected()) {
+          try {
+            const scrPath = path.join(rootDir, 'server', 'data', 'screener_data.json');
+            if (fs.existsSync(scrPath)) {
+              const scrData = JSON.parse(fs.readFileSync(scrPath, 'utf8'));
+              if (scrData && Array.isArray(scrData.stocks)) {
+                for (const item of scrData.stocks) {
+                  if (item && item.symbol) {
+                    screenerDataMap.set(item.symbol, item);
+                  }
+                }
+              }
             }
-          }
+          } catch (e) {}
         }
-      }
-    } catch (e) {}
-
-    // 2. Load compact candles
-    try {
-      const compactPath = path.join(rootDir, 'server', 'data', 'compact_candles.json');
-      if (fs.existsSync(compactPath)) {
-        compactMap = JSON.parse(fs.readFileSync(compactPath, 'utf8'));
-      }
-    } catch (e) {}
 
     // Build comprehensive unified stock universe: DB items + screenerDataMap + all >= ₹1,000 Cr stocks from TradingView
     const symbolMap = new Map();
@@ -77,27 +71,29 @@ export async function getStocks(req, res) {
       }
     }
 
-    // 3. Merge ALL TradingView >= ₹1,000 Cr stocks
+    // 3. Enrich existing NIFTY 500 stocks with live TradingView metrics (do not add non-NIFTY-500 stocks)
     for (const [sym, tv] of tvMap.entries()) {
-      if (!symbolMap.has(sym)) {
+      if (symbolMap.has(sym)) {
+        const existing = symbolMap.get(sym);
         symbolMap.set(sym, {
-          symbol: sym,
-          name: tv.name || sym,
-          exchange: tv.exchange || 'NSE',
-          sector: tv.sector || 'Other Sectors',
-          price: tv.price,
-          marketCap: tv.marketCap,
-          mcap: Math.round((tv.marketCap || 0) / 1e7),
-          volume: tv.volume,
-          relVol: tv.relVol,
-          changePercent: tv.changePercent,
-          monthlyChangePercent: tv.mChg || 0,
-          pe: tv.pe
+          ...existing,
+          price: tv.price ?? existing.price,
+          marketCap: tv.marketCap ?? existing.marketCap,
+          mcap: tv.marketCap ? Math.round(tv.marketCap / 1e7) : existing.mcap,
+          volume: tv.volume ?? existing.volume,
+          relVol: tv.relVol ?? existing.relVol,
+          changePercent: tv.changePercent ?? existing.changePercent,
+          monthlyChangePercent: tv.mChg != null ? tv.mChg : existing.monthlyChangePercent,
+          pe: tv.pe ?? existing.pe
         });
       }
     }
 
-    const sourceList = Array.from(symbolMap.values());
+    const minMcapCr = db.MIN_MARKET_CAP_CR || 5000;
+    const sourceList = Array.from(symbolMap.values()).filter((s) => {
+      const mcapCr = s.mcap || (s.marketCap ? s.marketCap / 1e7 : 0);
+      return mcapCr >= minMcapCr;
+    });
 
     const baseList = sourceList.map((s) => {
       const scr = screenerDataMap.get(s.symbol) || {};
@@ -155,6 +151,7 @@ export async function getStocks(req, res) {
 
       return {
         ...s,
+        stockId: s.stockId || `NSE:${s.symbol}`,
         symbol: s.symbol,
         name: s.name || tv.name || scr.name || s.symbol,
         price: priceFinal,
@@ -307,10 +304,14 @@ export async function getStockNews(req, res) {
   }
 }
 
-export function getLegacyData(req, res) {
+export async function getLegacyData(req, res) {
+  if (db.isConnected()) {
+    const stocks = await db.getStockMetaList();
+    return res.json({ count: stocks.length, stocks });
+  }
   const dataPath = path.join(rootDir, 'server', 'data', 'screener_data.json');
   if (!fs.existsSync(dataPath)) {
-    return res.status(404).json({ error: 'screener_data.json not found. Run fetch script first.' });
+    return res.status(404).json({ error: 'Stock data not found.' });
   }
   res.sendFile(dataPath);
 }

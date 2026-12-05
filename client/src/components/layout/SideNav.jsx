@@ -8,7 +8,6 @@ const NAV_ITEMS = [
   { id: 'all', label: 'Dashboard', icon: 'layers' },
   { id: 'breakouts', label: 'Breakouts', icon: 'trending-up' },
   { id: 'reversals', label: 'Dip Reversals', icon: 'rotate-ccw' },
-  { id: 'portfolio', label: 'Portfolio Tracker', icon: 'briefcase' },
   { id: 'planner', label: 'Investment Planner', icon: 'calculator' },
   { id: 'watchlist', label: 'Watchlist', icon: 'bookmark' }
 ];

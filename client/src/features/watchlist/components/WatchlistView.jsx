@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useScreener } from '../../../context/ScreenerContext.jsx';
+import { useAuth } from '../../../context/AuthContext.jsx';
+import { Card, CardContent } from '../../../components/ui/card.jsx';
+import { Button } from '../../../components/ui/button.jsx';
 import { toast } from '../../../context/ToastContext.jsx';
 import { fetchMarketNews, fetchStockNews } from '../../../services/api.js';
 import {
   appendWatchlistHistory,
+  DEFAULT_LISTS,
   getEntryStatus,
-  loadWatchlistHistory,
   loadWatchlistLists,
   loadWatchlistPlans,
   saveWatchlistLists,
@@ -25,15 +28,63 @@ export function WatchlistView() {
   const {
     allStocks,
     bookmarks,
+    userLists,
+    userPlans,
     toggleBookmark,
     addBookmarks,
     openStockDetail,
     switchTab
   } = useScreener();
+  const { user, setAuthModalOpen } = useAuth();
 
   const [lists, setLists] = useState(() => loadWatchlistLists());
   const [activeListId, setActiveListId] = useState('all');
   const [plans, setPlans] = useState(() => loadWatchlistPlans());
+
+  // Sync lists & plans from MongoDB user profile when loaded
+  useEffect(() => {
+    if (!user) return;
+    if (Array.isArray(userLists)) {
+      const custom = userLists.map((l) => ({
+        ...l,
+        symbols: (l.stockIds || l.symbols || []).map((id) => String(id).replace(/^NSE:/, ''))
+      }));
+      const merged = [DEFAULT_LISTS[0], ...DEFAULT_LISTS.slice(1).map((def) => {
+        const found = custom.find((c) => c.id === def.id);
+        return found ? { ...def, symbols: found.symbols } : def;
+      }), ...custom.filter((c) => !DEFAULT_LISTS.some((d) => d.id === c.id))];
+      setLists(merged);
+    }
+    if (userPlans && typeof userPlans === 'object') {
+      const mapped = {};
+      for (const [key, val] of Object.entries(userPlans)) {
+        mapped[String(key).replace(/^NSE:/, '')] = val;
+      }
+      setPlans(mapped);
+    }
+  }, [user, userLists, userPlans]);
+
+  const persistListsRemote = useCallback(
+    (nextLists) => {
+      saveWatchlistLists(nextLists);
+      if (!user) return;
+      const payloadLists = nextLists
+        .filter((l) => l.id !== 'all')
+        .map((l) => ({
+          id: l.id,
+          name: l.name,
+          defaultGroup: Boolean(l.defaultGroup),
+          stockIds: (l.symbols || []).map((sym) => `NSE:${sym}`)
+        }));
+      fetch('/api/watchlist/lists', {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lists: payloadLists })
+      }).catch(() => {});
+    },
+    [user]
+  );
   const [period, setPeriod] = useState('1D');
   const [planStock, setPlanStock] = useState(null);
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -186,52 +237,58 @@ export function WatchlistView() {
   );
 
   // List CRUD handlers
-  const handleCreateList = useCallback((name) => {
-    const id = `custom-${Date.now().toString(36)}`;
-    setLists((prev) => {
-      const next = [...prev, { id, name, symbols: [] }];
-      saveWatchlistLists(next);
-      return next;
-    });
-    setActiveListId(id);
-    toast.success({ title: 'List created', description: `"${name}" is ready.` });
-  }, []);
+  const handleCreateList = useCallback(
+    (name) => {
+      const id = `custom-${Date.now().toString(36)}`;
+      setLists((prev) => {
+        const next = [...prev, { id, name, symbols: [] }];
+        persistListsRemote(next);
+        return next;
+      });
+      setActiveListId(id);
+    },
+    [persistListsRemote]
+  );
 
-  const handleRenameList = useCallback((id, name) => {
-    setLists((prev) => {
-      const next = prev.map((l) => (l.id === id ? { ...l, name } : l));
-      saveWatchlistLists(next);
-      return next;
-    });
-    toast.success({ title: 'List renamed', description: `Updated to "${name}".` });
-  }, []);
+  const handleRenameList = useCallback(
+    (id, name) => {
+      setLists((prev) => {
+        const next = prev.map((l) => (l.id === id ? { ...l, name } : l));
+        persistListsRemote(next);
+        return next;
+      });
+    },
+    [persistListsRemote]
+  );
 
   const handleDeleteList = useCallback(
     (id) => {
       setLists((prev) => {
         const next = prev.filter((l) => l.id !== id);
-        saveWatchlistLists(next);
+        persistListsRemote(next);
         return next;
       });
       if (activeListId === id) setActiveListId('all');
-      toast.info({ title: 'List deleted', description: 'Saved stocks remain in All Stocks.' });
     },
-    [activeListId]
+    [activeListId, persistListsRemote]
   );
 
-  const handleToggleListMembership = useCallback((listId, symbol) => {
-    setLists((prev) => {
-      const next = prev.map((l) => {
-        if (l.id !== listId) return l;
-        const curr = new Set(l.symbols || []);
-        if (curr.has(symbol)) curr.delete(symbol);
-        else curr.add(symbol);
-        return { ...l, symbols: Array.from(curr) };
+  const handleToggleListMembership = useCallback(
+    (listId, symbol) => {
+      setLists((prev) => {
+        const next = prev.map((l) => {
+          if (l.id !== listId) return l;
+          const curr = new Set(l.symbols || []);
+          if (curr.has(symbol)) curr.delete(symbol);
+          else curr.add(symbol);
+          return { ...l, symbols: Array.from(curr) };
+        });
+        persistListsRemote(next);
+        return next;
       });
-      saveWatchlistLists(next);
-      return next;
-    });
-  }, []);
+    },
+    [persistListsRemote]
+  );
 
   const handleRemoveFromActiveList = useCallback(
     (symbol) => {
@@ -326,19 +383,43 @@ export function WatchlistView() {
         saveWatchlistPlans(next);
         return next;
       });
+      if (user) {
+        fetch('/api/watchlist/plan', {
+          method: 'PUT',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ stockId: s?.stockId || `NSE:${symbol}`, plan: nextPlan })
+        }).catch(() => {});
+      }
       appendWatchlistHistory({
         symbol,
         name: s?.name || symbol,
         action: 'plan_updated'
       });
-      toast.success({
-        id: `plan-${symbol}`,
-        title: 'Research plan saved',
-        description: `Updated entry levels & notes for ${symbol}.`
-      });
     },
-    [savedStockMap]
+    [savedStockMap, user]
   );
+
+  if (!user) {
+    return (
+      <div className="space-y-6">
+        <WatchlistHeader totalCount={0} positiveCount={0} negativeCount={0} nearEntryCount={0} />
+        <Card>
+          <CardContent className="py-12 px-6 text-center flex flex-col items-center space-y-3">
+            <h2 className="text-[19px] font-normal text-ink">
+              Your personal market desk awaits.
+            </h2>
+            <p className="max-w-md text-[13px] text-ink-secondary leading-relaxed">
+              Sign in to unlock your Watchlist — curate high-conviction setups, save private research notes, and keep your shortlist synced everywhere.
+            </p>
+            <Button variant="primary" size="md" onClick={() => setAuthModalOpen(true)} className="mt-2">
+              Sign In to Unlock Watchlist
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 sm:space-y-8">

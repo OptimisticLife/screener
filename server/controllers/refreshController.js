@@ -2,12 +2,13 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import schedulerService from '../services/schedulerService.js';
+import db from '../db/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '../../');
 
-export function triggerRefresh(req, res) {
+export async function triggerRefresh(req, res) {
   const currentRefresh = schedulerService.getStatus();
   if (currentRefresh.running) {
     return res.status(409).json({
@@ -16,11 +17,19 @@ export function triggerRefresh(req, res) {
     });
   }
 
-  const mode = req.body?.mode || 'full';
-  schedulerService.startRefresh(mode);
+  const mode = req.body?.mode || 'live';
+  if (mode === 'eod' || mode === 'incremental') {
+    schedulerService.startRefresh('incremental');
+    return res.json({
+      message: 'Post-market daily candle refresh started',
+      status: schedulerService.getStatus()
+    });
+  }
 
+  // Manual trigger pulls today's latest live data only (1 TradingView request)
+  await schedulerService.runLiveScanOnly();
   return res.json({
-    message: 'Data refresh initiated',
+    message: 'Live daily data synced',
     status: schedulerService.getStatus()
   });
 }
@@ -37,8 +46,12 @@ export function getRefreshStatus(req, res) {
   res.json(schedulerService.getStatus());
 }
 
-export function getLastUpdated(req, res) {
+export async function getLastUpdated(req, res) {
   try {
+    const dbMeta = await db.getMetadata('last_updated');
+    if (dbMeta && dbMeta.lastUpdated) {
+      return res.json(dbMeta);
+    }
     const metaPath = path.join(rootDir, 'server', 'data', 'last_updated.json');
     if (fs.existsSync(metaPath)) {
       const content = JSON.parse(fs.readFileSync(metaPath, 'utf8'));

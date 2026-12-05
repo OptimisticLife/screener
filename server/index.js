@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import cookieParser from 'cookie-parser';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -7,9 +8,10 @@ import { fileURLToPath } from 'url';
 import db from './db/index.js';
 import schedulerService from './services/schedulerService.js';
 import stocksRoutes from './routes/stocksRoutes.js';
-import portfolioRoutes from './routes/portfolioRoutes.js';
 import refreshRoutes from './routes/refreshRoutes.js';
 import dbRoutes from './routes/dbRoutes.js';
+import authRoutes from './routes/authRoutes.js';
+import watchlistRoutes from './routes/watchlistRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,16 +20,18 @@ const rootDir = path.resolve(__dirname, '..');
 const app = express();
 const PORT = process.env.PORT || 5173;
 
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
 
 // Initialize DB connection
 db.initDB().catch((e) => console.log('DB init notice:', e.message));
 
 // Register API Routes
 app.use('/api', stocksRoutes);
-app.use('/api', portfolioRoutes);
 app.use('/api', refreshRoutes);
 app.use('/api', dbRoutes);
+app.use('/api', authRoutes);
+app.use('/api', watchlistRoutes);
 
 // Static assets & SPA fallback
 const distDir = path.join(rootDir, 'dist');
@@ -52,7 +56,7 @@ if (process.env.NODE_ENV !== 'test') {
   const server = app.listen(PORT, () => {
     console.log(`🚀 Screener server running at http://localhost:${PORT}`);
     schedulerService.startHourlyPipelineSchedule();
-    console.log(`⏰ Scheduled automated 1-hour recurring analysis pipeline & daily 9:00 AM IST refresh.`);
+    console.log(`⏰ Scheduled daily 3:45 PM IST post-market refresh.`);
   });
 
   const shutdown = (signal) => {

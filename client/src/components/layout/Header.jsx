@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useScreener } from '../../context/ScreenerContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { formatISTDate } from '../../utils/formatters.js';
 import { SearchAutocomplete } from './SearchAutocomplete.jsx';
 import { Badge, Button } from '../common/UI.jsx';
 import Icon from '../common/Icon.jsx';
 import BrandLogo from '../common/BrandLogo.jsx';
+import { UserAvatar } from '../auth/UserAvatar.jsx';
 
 export function Header() {
   const {
@@ -13,11 +15,13 @@ export function Header() {
     setSideNavOpen,
     openStockDetail,
     backFromStockDetail,
+    switchTab,
     tabCounts,
     lastUpdated,
     refreshState,
     startRefresh
   } = useScreener();
+  const { user, setAuthModalOpen } = useAuth();
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   let title = 'Market Intelligence';
@@ -26,12 +30,12 @@ export function Header() {
     title = 'Resistance Breakouts';
   } else if (currentTab === 'reversals') {
     title = 'Dip Reversals';
-  } else if (currentTab === 'portfolio') {
-    title = 'Portfolio Tracker';
   } else if (currentTab === 'planner') {
     title = 'Investment Planner';
   } else if (currentTab === 'watchlist') {
     title = 'Watchlist';
+  } else if (currentTab === 'profile') {
+    title = 'Profile';
   } else if (currentTab === 'detail' && selectedStock) {
     title = selectedStock.symbol;
   }
@@ -121,6 +125,27 @@ export function Header() {
               <Icon name="rotate-cw" size={16} />
             </span>
           </button>
+
+          {user ? (
+            <button
+              type="button"
+              onClick={() => switchTab('profile')}
+              title={`${user.displayName} · Profile`}
+              aria-label="Open Profile"
+              className="inline-flex items-center gap-2 rounded-full p-0.5 hover:bg-subtle/60 transition-colors cursor-pointer"
+            >
+              <UserAvatar user={user} size="sm" />
+            </button>
+          ) : (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setAuthModalOpen(true)}
+              className="shrink-0"
+            >
+              Sign In
+            </Button>
+          )}
         </div>
       </header>
 

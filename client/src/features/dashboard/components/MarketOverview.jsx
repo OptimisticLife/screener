@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { fetchIndexOverview } from '../../../services/api.js';
 import { Card, CardContent, CardHeader } from '../../../components/ui/card.jsx';
 import { Tabs, TabsList, TabsTrigger } from '../../../components/ui/tabs.jsx';
@@ -98,9 +98,13 @@ export function MarketOverview({ selectedIndex, onSelectIndex }) {
             <Skeleton height="100%" />
           ) : data?.points?.length > 1 ? (
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.points} margin={{ top: 8, right: 8, left: 0, bottom: 12 }}>
+              <AreaChart
+                key={`${selectedIndex}-${period}`}
+                data={data.points}
+                margin={{ top: 8, right: 8, left: 0, bottom: 12 }}
+              >
                 <defs>
-                  <linearGradient id="indexAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id={`indexAreaGrad-${selectedIndex}`} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={strokeColor} stopOpacity={0.12} />
                     <stop offset="100%" stopColor={strokeColor} stopOpacity={0} />
                   </linearGradient>
@@ -108,13 +112,35 @@ export function MarketOverview({ selectedIndex, onSelectIndex }) {
                 <CartesianGrid vertical={false} stroke="rgba(24,17,16,0.05)" strokeDasharray="3 3" />
                 <XAxis
                   dataKey="time"
+                  tickFormatter={(val) => {
+                    const s = String(val || '');
+                    if (period === '5D' && s.includes(',')) return s.split(',')[0];
+                    return s;
+                  }}
                   tick={{ fontSize: 11, fill: '#9a8e86' }}
                   tickLine={false}
                   axisLine={false}
                   dy={8}
                   minTickGap={48}
                 />
-                <YAxis domain={['auto', 'auto']} hide />
+                <YAxis
+                  domain={
+                    period === '1D' && data.previousClose != null
+                      ? [
+                          (dataMin) => Math.min(dataMin, data.previousClose),
+                          (dataMax) => Math.max(dataMax, data.previousClose)
+                        ]
+                      : ['auto', 'auto']
+                  }
+                  hide
+                />
+                {period === '1D' && data.previousClose != null && (
+                  <ReferenceLine
+                    y={data.previousClose}
+                    stroke="rgba(24,17,16,0.18)"
+                    strokeDasharray="3 3"
+                  />
+                )}
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#ffffff',
@@ -131,7 +157,7 @@ export function MarketOverview({ selectedIndex, onSelectIndex }) {
                   dataKey="value"
                   stroke={strokeColor}
                   strokeWidth={1.75}
-                  fill="url(#indexAreaGrad)"
+                  fill={`url(#indexAreaGrad-${selectedIndex})`}
                   isAnimationActive={false}
                 />
               </AreaChart>

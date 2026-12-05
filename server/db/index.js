@@ -2,10 +2,11 @@
  * db/index.js — Next-Level Data Layer
  * Supports MongoDB (Local or Atlas) with a seamless, resilient local fallback.
  * Stores 1–2 years of compact historical candles (date, high, low, close, volume)
- * and permanent portfolio management.
+ * and stock universe metadata.
  */
 
 import "dotenv/config";
+import dns from "dns";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -16,15 +17,14 @@ const __dirname = path.dirname(__filename);
 const DATA_DIR = path.join(__dirname, "..", "data");
 
 // Files for local persistence
-const PORTFOLIO_FILE = path.join(DATA_DIR, "portfolio.json");
 const COMPACT_CANDLES_FILE = path.join(DATA_DIR, "compact_candles.json");
 const STOCK_META_FILE = path.join(DATA_DIR, "stock_meta.json");
 
 // Retention horizon: Exactly 1 Year (~250 trading days)
 export const MAX_CANDLE_RETENTION = 250;
 
-// Market Capitalization Threshold: minimum 1,000 Crore (1e10 INR)
-export const MIN_MARKET_CAP_CR = 1000;
+// Market Capitalization Threshold: minimum 5,000 Crore (5e10 INR)
+export const MIN_MARKET_CAP_CR = 5000;
 export const MIN_MARKET_CAP_INR = MIN_MARKET_CAP_CR * 1e7;
 
 // MongoDB Config
@@ -36,65 +36,6 @@ let mongoClient = null;
 let mongoDb = null;
 let isMongoConnected = false;
 let connectionAttempted = false;
-
-// Seed data from user's initial Groww holdings
-const defaultGrowwHoldings = [
-  {
-    id: "groww_reliance",
-    symbol: "RELIANCE",
-    name: "Reliance Industries Ltd.",
-    buyPrice: 1269.5,
-    shares: 20,
-    target: 1345.65,
-    stopLoss: 1237.75,
-    buyDate: "2026-09-01",
-    status: "ACTIVE",
-  },
-  {
-    id: "groww_netweb",
-    symbol: "NETWEB",
-    name: "Netweb Technologies India Ltd.",
-    buyPrice: 5018.0,
-    shares: 4,
-    target: 5319.0,
-    stopLoss: 4892.55,
-    buyDate: "2026-09-05",
-    status: "ACTIVE",
-  },
-  {
-    id: "groww_lupin",
-    symbol: "LUPIN",
-    name: "Lupin Ltd.",
-    buyPrice: 2357.03,
-    shares: 12,
-    target: 2498.45,
-    stopLoss: 2298.1,
-    buyDate: "2026-08-25",
-    status: "ACTIVE",
-  },
-  {
-    id: "groww_cupid",
-    symbol: "CUPID",
-    name: "Cupid Ltd.",
-    buyPrice: 284.28,
-    shares: 172,
-    target: 301.3,
-    stopLoss: 277.15,
-    buyDate: "2026-09-08",
-    status: "ACTIVE",
-  },
-  {
-    id: "groww_adaniports",
-    symbol: "ADANIPORTS",
-    name: "Adani Ports & Special",
-    buyPrice: 1773.5,
-    shares: 10,
-    target: 1879.9,
-    stopLoss: 1729.15,
-    buyDate: "2026-09-02",
-    status: "ACTIVE",
-  },
-];
 
 // Helper: Ensure data directory exists
 function ensureDataDir() {
@@ -109,13 +50,28 @@ export async function initDB() {
   connectionAttempted = true;
   ensureDataDir();
 
-  // Try connecting to MongoDB with a short 2-second timeout
+  // Try connecting to MongoDB (with DNS SRV fallback to 8.8.8.8/1.1.1.1 if local ISP DNS drops SRV)
   try {
-    mongoClient = new MongoClient(MONGODB_URI, {
+    const connectOpts = {
       serverSelectionTimeoutMS: 8000,
       connectTimeoutMS: 8000,
-    });
-    await mongoClient.connect();
+    };
+
+    try {
+      mongoClient = new MongoClient(MONGODB_URI, connectOpts);
+      await mongoClient.connect();
+    } catch (firstErr) {
+      if (
+        MONGODB_URI.startsWith("mongodb+srv://") &&
+        (firstErr.code === "ENOTFOUND" || String(firstErr.message).includes("querySrv"))
+      ) {
+        dns.setServers(["8.8.8.8", "1.1.1.1"]);
+        mongoClient = new MongoClient(MONGODB_URI, connectOpts);
+        await mongoClient.connect();
+      } else {
+        throw firstErr;
+      }
+    }
     mongoDb = mongoClient.db(DB_NAME);
     isMongoConnected = true;
 
@@ -124,22 +80,21 @@ export async function initDB() {
       .collection("compact_candles")
       .createIndex({ symbol: 1 }, { unique: true });
     await mongoDb
-      .collection("portfolio")
-      .createIndex({ id: 1 }, { unique: true });
-    await mongoDb
       .collection("stocks")
       .createIndex({ symbol: 1 }, { unique: true });
+    await mongoDb
+      .collection("users")
+      .createIndex({ email: 1 }, { unique: true });
+    await mongoDb
+      .collection("email_verifications")
+      .createIndex({ email: 1, purpose: 1 }, { unique: true });
+    await mongoDb
+      .collection("email_verifications")
+      .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
     console.log(
       `🍃 Connected to MongoDB: ${DB_NAME} (${MONGODB_URI.includes("@") ? "Cloud Atlas" : "Local"})`,
     );
-
-    // If MongoDB portfolio is empty, seed with user's Groww holdings
-    const portCount = await mongoDb.collection("portfolio").countDocuments();
-    if (portCount === 0) {
-      await mongoDb.collection("portfolio").insertMany(defaultGrowwHoldings);
-      console.log(`💼 Seeded MongoDB portfolio with user's 5 Groww holdings.`);
-    }
   } catch (err) {
     isMongoConnected = false;
     console.log(
@@ -147,12 +102,6 @@ export async function initDB() {
     );
 
     // Initialize local JSON files if missing
-    if (!fs.existsSync(PORTFOLIO_FILE)) {
-      fs.writeFileSync(
-        PORTFOLIO_FILE,
-        JSON.stringify(defaultGrowwHoldings, null, 2),
-      );
-    }
     if (!fs.existsSync(COMPACT_CANDLES_FILE)) {
       fs.writeFileSync(COMPACT_CANDLES_FILE, JSON.stringify({}, null, 2));
     }
@@ -161,15 +110,60 @@ export async function initDB() {
   return isMongoConnected;
 }
 
+export function isConnected() {
+  return Boolean(isMongoConnected && mongoDb);
+}
+
+export function getMongoDb() {
+  return isMongoConnected && mongoDb ? mongoDb : null;
+}
+
+export async function getMetadata(key) {
+  if (isMongoConnected && mongoDb) {
+    try {
+      const doc = await mongoDb.collection("metadata").findOne({ key });
+      if (doc) return doc.value;
+    } catch (e) {
+      console.error("Mongo getMetadata error:", e.message);
+    }
+  }
+  if (key === "last_updated") {
+    try {
+      const metaPath = path.join(DATA_DIR, "last_updated.json");
+      if (fs.existsSync(metaPath)) {
+        return JSON.parse(fs.readFileSync(metaPath, "utf8"));
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
+export async function saveMetadata(key, value) {
+  if (isMongoConnected && mongoDb) {
+    try {
+      await mongoDb
+        .collection("metadata")
+        .updateOne({ key }, { $set: { key, value, updatedAt: new Date().toISOString() } }, { upsert: true });
+    } catch (e) {
+      console.error("Mongo saveMetadata error:", e.message);
+    }
+  }
+  if (key === "last_updated") {
+    try {
+      ensureDataDir();
+      fs.writeFileSync(path.join(DATA_DIR, "last_updated.json"), JSON.stringify(value, null, 2));
+    } catch (e) {}
+  }
+  return value;
+}
+
 // ── Status Report ─────────────────────────────────────────────────────────────
 export async function getDBStatus() {
-  let portfolioCount = 0;
   let candlesCount = 0;
   let stocksCount = 0;
 
   if (isMongoConnected && mongoDb) {
     try {
-      portfolioCount = await mongoDb.collection("portfolio").countDocuments();
       candlesCount = await mongoDb
         .collection("compact_candles")
         .countDocuments();
@@ -184,7 +178,6 @@ export async function getDBStatus() {
         retentionHorizon: `${MAX_CANDLE_RETENTION} trading days (~1 Year) | Min MktCap: ₹1,000 Cr`,
         minMarketCapCr: MIN_MARKET_CAP_CR,
         counts: {
-          portfolio: portfolioCount,
           candleSymbols: candlesCount,
           stocks: stocksCount,
         },
@@ -194,10 +187,6 @@ export async function getDBStatus() {
 
   // Fallback status
   try {
-    if (fs.existsSync(PORTFOLIO_FILE)) {
-      const p = JSON.parse(fs.readFileSync(PORTFOLIO_FILE, "utf8"));
-      portfolioCount = Array.isArray(p) ? p.length : 0;
-    }
     if (fs.existsSync(COMPACT_CANDLES_FILE)) {
       const c = JSON.parse(fs.readFileSync(COMPACT_CANDLES_FILE, "utf8"));
       candlesCount = Object.keys(c).length;
@@ -215,107 +204,10 @@ export async function getDBStatus() {
     retentionHorizon: `${MAX_CANDLE_RETENTION} trading days (~1 Year) | Min MktCap: ₹1,000 Cr`,
     minMarketCapCr: MIN_MARKET_CAP_CR,
     counts: {
-      portfolio: portfolioCount,
       candleSymbols: candlesCount,
       stocks: stocksCount,
     },
   };
-}
-
-// ── Portfolio Management ──────────────────────────────────────────────────────
-
-export async function getPortfolio() {
-  if (isMongoConnected && mongoDb) {
-    try {
-      const items = await mongoDb.collection("portfolio").find({}).toArray();
-      return items.map(({ _id, ...rest }) => rest);
-    } catch (e) {
-      console.error("Mongo getPortfolio error:", e.message);
-    }
-  }
-
-  // Local fallback
-  try {
-    if (fs.existsSync(PORTFOLIO_FILE)) {
-      return JSON.parse(fs.readFileSync(PORTFOLIO_FILE, "utf8"));
-    }
-  } catch (e) {}
-  return defaultGrowwHoldings;
-}
-
-export async function savePortfolio(trades) {
-  if (!Array.isArray(trades)) throw new Error("Trades must be an array");
-
-  if (isMongoConnected && mongoDb) {
-    try {
-      const col = mongoDb.collection("portfolio");
-      await col.deleteMany({});
-      if (trades.length > 0) {
-        await col.insertMany(trades);
-      }
-    } catch (e) {
-      console.error("Mongo savePortfolio error:", e.message);
-    }
-  }
-
-  // Always keep local file updated as backup
-  try {
-    ensureDataDir();
-    fs.writeFileSync(PORTFOLIO_FILE, JSON.stringify(trades, null, 2));
-  } catch (e) {}
-
-  return trades;
-}
-
-export async function addOrUpdateTrade(trade) {
-  if (!trade || !trade.symbol)
-    throw new Error("Valid trade object with symbol is required");
-  const id = trade.id || `trade_${trade.symbol.toLowerCase()}_${Date.now()}`;
-  const record = { ...trade, id, updatedAt: new Date().toISOString() };
-
-  if (isMongoConnected && mongoDb) {
-    try {
-      await mongoDb
-        .collection("portfolio")
-        .updateOne({ id: record.id }, { $set: record }, { upsert: true });
-    } catch (e) {
-      console.error("Mongo addOrUpdateTrade error:", e.message);
-    }
-  }
-
-  // Sync to local fallback
-  try {
-    const list = await getPortfolio();
-    const idx = list.findIndex((t) => t.id === record.id);
-    if (idx >= 0) {
-      list[idx] = record;
-    } else {
-      list.push(record);
-    }
-    fs.writeFileSync(PORTFOLIO_FILE, JSON.stringify(list, null, 2));
-  } catch (e) {}
-
-  return record;
-}
-
-export async function deleteTrade(id) {
-  if (!id) throw new Error("Trade ID is required");
-
-  if (isMongoConnected && mongoDb) {
-    try {
-      await mongoDb.collection("portfolio").deleteOne({ id });
-    } catch (e) {
-      console.error("Mongo deleteTrade error:", e.message);
-    }
-  }
-
-  try {
-    const list = await getPortfolio();
-    const filtered = list.filter((t) => t.id !== id);
-    fs.writeFileSync(PORTFOLIO_FILE, JSON.stringify(filtered, null, 2));
-  } catch (e) {}
-
-  return { success: true, id };
 }
 
 // ── Compact Candles Management (Date, High, Low, Close, Volume) ───────────────
@@ -341,6 +233,33 @@ export function compressCandles(rawCandles) {
       v: c[5] || 0,
     };
   });
+}
+
+export async function getAllCompactCandles() {
+  if (isMongoConnected && mongoDb) {
+    try {
+      const docs = await mongoDb
+        .collection("compact_candles")
+        .find({}, { projection: { _id: 0, symbol: 1, candles: 1 } })
+        .toArray();
+      const map = {};
+      for (const doc of docs) {
+        if (doc && doc.symbol && Array.isArray(doc.candles)) {
+          map[doc.symbol] = doc.candles;
+        }
+      }
+      if (Object.keys(map).length > 0) return map;
+    } catch (e) {
+      console.error("Mongo getAllCompactCandles error:", e.message);
+    }
+  }
+
+  try {
+    if (fs.existsSync(COMPACT_CANDLES_FILE)) {
+      return JSON.parse(fs.readFileSync(COMPACT_CANDLES_FILE, "utf8"));
+    }
+  } catch (e) {}
+  return {};
 }
 
 export async function getCompactCandles(symbol) {
@@ -470,16 +389,24 @@ export async function getStockMetaList() {
 export async function saveStockMetaList(stocks) {
   if (!Array.isArray(stocks)) return [];
 
-  // Filter out any stocks with marketCap < 1,000 Cr (1e10 INR)
-  const filtered = stocks.filter((s) => {
-    const mcap = s.marketCap || s.indicators?.marketCap || 0;
-    return mcap >= MIN_MARKET_CAP_INR;
-  });
+  // Filter out any stocks with marketCap < 5,000 Cr (5e10 INR) and deduplicate by symbol
+  const dedupedMap = new Map();
+  for (const s of stocks) {
+    if (!s || !s.symbol) continue;
+    const sym = String(s.symbol).trim().toUpperCase();
+    const mcapInr = s.marketCap || s.indicators?.marketCap || (s.mcap ? s.mcap * 1e7 : 0);
+    if (mcapInr < MIN_MARKET_CAP_INR) continue;
+    if (!dedupedMap.has(sym)) {
+      dedupedMap.set(sym, { ...s, symbol: sym });
+    }
+  }
+  const filtered = Array.from(dedupedMap.values());
 
   // Keep structured schema with validated opportunity insights
   const minimalList = filtered.map((s) => {
     const ind = s.indicators || {};
     return {
+      stockId: s.stockId || `NSE:${s.symbol}`,
       symbol: s.symbol,
       name: s.name || s.symbol,
       sector: s.sector || "Others",
@@ -553,12 +480,15 @@ export async function saveStockMetaList(stocks) {
 }
 
 export default {
+  MIN_MARKET_CAP_CR,
+  MIN_MARKET_CAP_INR,
   initDB,
+  isConnected,
+  getMongoDb,
   getDBStatus,
-  getPortfolio,
-  savePortfolio,
-  addOrUpdateTrade,
-  deleteTrade,
+  getMetadata,
+  saveMetadata,
+  getAllCompactCandles,
   getCompactCandles,
   saveCompactCandles,
   compressCandles,
