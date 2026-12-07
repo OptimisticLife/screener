@@ -13,6 +13,7 @@ import YahooFinance from "yahoo-finance2";
 import db from "../db/index.js";
 import { validateStockUniverse } from "../services/dataValidator.js";
 import { evaluateStockOpportunity } from "../services/opportunityEngine.js";
+import { analyzeStockDeep } from "../analysis/index.js";
 
 const yahooFinance = new YahooFinance();
 
@@ -597,9 +598,16 @@ async function saveOutput(
     }
   }
 
+  const analyticsList = [];
   const enrichedStocks = validStocks.map((s) => {
     const candles = compactMap[s.symbol] || s.candles || [];
-    return evaluateStockOpportunity(s, candles, compactMap);
+    const opp = evaluateStockOpportunity(s, candles, compactMap);
+    const { summary, analytics } = analyzeStockDeep(opp, candles, {
+      setupType: opp.setup?.type,
+      seasonality: opp.seasonality,
+    });
+    if (analytics) analyticsList.push(analytics);
+    return { ...opp, ...summary };
   });
 
   const output = {
@@ -620,6 +628,8 @@ async function saveOutput(
       await db.saveCompactCandles(sym, candles);
     }
     const savedMeta = await db.saveStockMetaList(enrichedStocks);
+    await db.saveStockAnalyticsList(analyticsList);
+    await db.logHighConvictionSignals(analyticsList);
     await db.saveMetadata("last_updated", {
       lastUpdated: output.fetchedAt,
       totalStocks: total,
@@ -653,6 +663,7 @@ async function saveOutput(
     `   📈  Success: ${enrichedStocks.length}  |  ❌ Errors/Excluded: ${errorCount + rejectedCount}  |  ⏩ Skipped: ${skippedCount}`,
   );
   console.log(`\n   Output saved to: data/screener_data.json and database`);
+  process.exit(0);
 }
 
 main().catch((err) => {

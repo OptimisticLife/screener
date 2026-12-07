@@ -249,16 +249,25 @@ export function scoreStock(s) {
   const isReversal = !isBreakout && (!!reversal || s._reversal || preSetup.type === 'reversal');
 
   const setup = breakout || reversal || (preSetup.type ? preSetup : baselineSetup(s));
-  const confidence = s.confidence || calculateConfidenceScore(s, setup);
+  const baseConfidence = s.confidence || calculateConfidenceScore(s, setup);
+  const convictionScore = s.conviction != null ? Number(s.conviction) : baseConfidence.score;
+  const confidence = {
+    ...baseConfidence,
+    score: convictionScore,
+    scoreOutOf10: `${convictionScore}/10`,
+    confidenceTier: s.convictionTier || baseConfidence.confidenceTier,
+    scoreFactors: (Array.isArray(s.buyFactors) && s.buyFactors.length > 0) ? s.buyFactors : baseConfidence.scoreFactors
+  };
 
   const price = s.price || s.indicators?.latestClose || 100;
-  const entryZone = s.actionableOpportunity?.entryZone || setup.entryZone || `₹${(price * 0.995).toFixed(0)} - ₹${(price * 1.005).toFixed(0)}`;
-  const expectedMove = s.actionableOpportunity?.expectedMove || (setup.expectedMovePct ? `+${setup.expectedMovePct}%` : '+4.8%');
-  const timeHorizon = s.actionableOpportunity?.timeHorizon || setup.timeHorizon || '4 - 8 Days';
+  const tp = s.tradePlan || {};
+  const entryZone = tp.entryZone || s.actionableOpportunity?.entryZone || setup.entryZone || `₹${(price * 0.995).toFixed(0)} - ₹${(price * 1.005).toFixed(0)}`;
+  const expectedMove = tp.targetPct != null ? `+${tp.targetPct}%` : (s.actionableOpportunity?.expectedMove || (setup.expectedMovePct ? `+${setup.expectedMovePct}%` : '+4.8%'));
+  const timeHorizon = tp.estimatedDaysRange || s.actionableOpportunity?.timeHorizon || setup.timeHorizon || '4 - 8 Days';
 
   return {
     ...s,
-    score: confidence.score * 10,
+    score: convictionScore * 10,
     confidence,
     setup,
     actionableOpportunity: {
@@ -267,7 +276,10 @@ export function scoreStock(s) {
       timeHorizon,
       confidenceScore: confidence.scoreOutOf10,
       confidenceTier: confidence.confidenceTier,
-      headlineReason: setup.reasons?.[0] || 'Technical swing opportunity'
+      paceLabel: s.paceLabel || null,
+      calibratedWinRate: tp.calibratedWinRate ?? null,
+      medianDaysToTarget: tp.medianDaysToTarget ?? null,
+      headlineReason: (Array.isArray(s.buyFactors) && s.buyFactors[0]) || setup.reasons?.[0] || 'Technical swing opportunity'
     },
     _breakout: isBreakout,
     _reversal: isReversal

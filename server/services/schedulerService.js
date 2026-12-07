@@ -259,6 +259,8 @@ class SchedulerService {
   async runLiveScanOnly() {
     if (this.currentRefresh.running) return false;
     this.currentRefresh.running = true;
+    this.currentRefresh.error = null;
+    this.currentRefresh.mode = 'live';
     this.currentRefresh.stage = PIPELINE_STAGES.FETCHING_DATA;
     this.currentRefresh.progress = 50;
     this.currentRefresh.currentStock = 'Syncing TradingView live scan...';
@@ -266,20 +268,28 @@ class SchedulerService {
     try {
       const res = await fetchTradingViewLiveScan();
       this.currentRefresh.running = false;
-      this.currentRefresh.progress = 100;
-      this.currentRefresh.stage = PIPELINE_STAGES.COMPLETE;
       this.currentRefresh.completedTime = new Date().toISOString();
-      this.currentRefresh.currentStock = 'Live Scan Complete';
 
       if (res?.success) {
+        this.currentRefresh.progress = 100;
+        this.currentRefresh.stage = PIPELINE_STAGES.COMPLETE;
+        this.currentRefresh.currentStock = 'Live Scan Complete';
+        this.currentRefresh.totalStocks = res.count || 0;
+        this.currentRefresh.completedCount = res.count || 0;
         await db.saveMetadata('last_updated', {
           lastUpdated: this.currentRefresh.completedTime,
           totalStocks: res.count || 500,
           completedCount: res.count || 500,
           stage: 'Live Scan Complete'
         });
+        return true;
       }
-      return Boolean(res?.success);
+
+      this.currentRefresh.progress = 0;
+      this.currentRefresh.stage = PIPELINE_STAGES.ERROR;
+      this.currentRefresh.error = 'TradingView live scan failed or returned no data';
+      this.currentRefresh.currentStock = '';
+      return false;
     } catch (err) {
       this.currentRefresh.running = false;
       this.currentRefresh.stage = PIPELINE_STAGES.ERROR;

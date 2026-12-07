@@ -34,6 +34,8 @@ export function Header() {
     title = 'Investment Planner';
   } else if (currentTab === 'watchlist') {
     title = 'Watchlist';
+  } else if (currentTab === 'portfolio') {
+    title = 'Portfolio';
   } else if (currentTab === 'profile') {
     title = 'Profile';
   } else if (currentTab === 'detail' && selectedStock) {

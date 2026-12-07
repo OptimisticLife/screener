@@ -6,6 +6,7 @@ import { Badge, Button } from '../common/UI.jsx';
 
 const NAV_ITEMS = [
   { id: 'all', label: 'Dashboard', icon: 'layers' },
+  { id: 'portfolio', label: 'Portfolio', icon: 'wallet' },
   { id: 'breakouts', label: 'Breakouts', icon: 'trending-up' },
   { id: 'reversals', label: 'Dip Reversals', icon: 'rotate-ccw' },
   { id: 'planner', label: 'Investment Planner', icon: 'calculator' },

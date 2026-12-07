@@ -16,6 +16,7 @@ import { DashboardSkeleton, StockDetailSkeleton } from '../components/common/Pag
 const DashboardView = lazy(() => import('../features/dashboard/components/DashboardView.jsx').then((m) => ({ default: m.DashboardView })));
 const StockDetailPage = lazy(() => import('../features/stock-detail/components/StockDetailPage.jsx').then((m) => ({ default: m.StockDetailPage })));
 const WatchlistView = lazy(() => import('../features/watchlist/components/WatchlistView.jsx').then((m) => ({ default: m.WatchlistView })));
+const PortfolioView = lazy(() => import('../features/portfolio/components/PortfolioView.jsx').then((m) => ({ default: m.PortfolioView })));
 const ProfilePage = lazy(() => import('../features/profile/components/ProfilePage.jsx').then((m) => ({ default: m.ProfilePage })));
 
 function NullifiedPage({ title }) {
@@ -55,6 +56,8 @@ function MainContent() {
         <NullifiedPage title="Dip Reversals" />
       ) : currentTab === 'watchlist' ? (
         <WatchlistView />
+      ) : currentTab === 'portfolio' ? (
+        <PortfolioView />
       ) : currentTab === 'profile' ? (
         <ProfilePage />
       ) : currentTab === 'planner' ? (

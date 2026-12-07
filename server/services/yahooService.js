@@ -21,7 +21,7 @@ export async function fetchOneYearCandles(symbol) {
     });
     
     const result = yfRes.data?.chart?.result?.[0];
-    if (result && result.timestamp && result.timestamp.length > 50) {
+    if (result && result.timestamp && result.timestamp.length >= 15) {
       const timestamps = result.timestamp;
       const quotes = result.indicators?.quote?.[0] || {};
       const opens = quotes.open || [];
@@ -45,7 +45,7 @@ export async function fetchOneYearCandles(symbol) {
         });
       }
       
-      if (candles.length >= 100) {
+      if (candles.length >= 15) {
         await db.saveCompactCandles(sym, candles);
         return candles;
       }

@@ -91,6 +91,12 @@ export async function initDB() {
     await mongoDb
       .collection("email_verifications")
       .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+    await mongoDb
+      .collection("stock_analytics")
+      .createIndex({ symbol: 1 }, { unique: true });
+    await mongoDb
+      .collection("signal_history")
+      .createIndex({ date: 1, symbol: 1 }, { unique: true });
 
     console.log(
       `🍃 Connected to MongoDB: ${DB_NAME} (${MONGODB_URI.includes("@") ? "Cloud Atlas" : "Local"})`,
@@ -433,6 +439,15 @@ export async function saveStockMetaList(stocks) {
       confidence: s.confidence || null,
       seasonality: s.seasonality || null,
       catalyst: s.catalyst || null,
+      conviction: s.conviction ?? null,
+      convictionTier: s.convictionTier || null,
+      gatePassed: Boolean(s.gatePassed),
+      paceType: s.paceType || null,
+      paceLabel: s.paceLabel || null,
+      paceGuidance: s.paceGuidance || null,
+      tradePlan: s.tradePlan || null,
+      buyFactors: Array.isArray(s.buyFactors) ? s.buyFactors : [],
+      riskFlags: Array.isArray(s.riskFlags) ? s.riskFlags : [],
       indicators: {
         latestClose: ind.latestClose || s.price || null,
         dailyChangePercent:
@@ -479,6 +494,100 @@ export async function saveStockMetaList(stocks) {
   return minimalList;
 }
 
+const ANALYTICS_FILE = path.join(DATA_DIR, "stock_analytics.json");
+
+export async function saveStockAnalyticsList(analyticsList = []) {
+  const valid = analyticsList.filter((a) => a && a.symbol);
+  if (valid.length === 0) return 0;
+
+  if (isMongoConnected && mongoDb) {
+    try {
+      const col = mongoDb.collection("stock_analytics");
+      const ops = valid.map((doc) => ({
+        updateOne: {
+          filter: { symbol: doc.symbol },
+          update: { $set: doc },
+          upsert: true,
+        },
+      }));
+      await col.bulkWrite(ops, { ordered: false });
+      return valid.length;
+    } catch (e) {
+      console.error("Mongo saveStockAnalyticsList error:", e.message);
+    }
+  }
+
+  try {
+    ensureDataDir();
+    const map = {};
+    valid.forEach((doc) => {
+      map[doc.symbol] = doc;
+    });
+    fs.writeFileSync(ANALYTICS_FILE, JSON.stringify(map, null, 2));
+  } catch (e) {}
+  return valid.length;
+}
+
+export async function getStockAnalytics(symbol) {
+  const clean = String(symbol || "").trim().toUpperCase();
+  if (!clean) return null;
+
+  if (isMongoConnected && mongoDb) {
+    try {
+      const doc = await mongoDb.collection("stock_analytics").findOne({ symbol: clean });
+      if (doc) return doc;
+    } catch (e) {
+      console.error("Mongo getStockAnalytics error:", e.message);
+    }
+  }
+
+  try {
+    if (fs.existsSync(ANALYTICS_FILE)) {
+      const map = JSON.parse(fs.readFileSync(ANALYTICS_FILE, "utf8"));
+      if (map[clean]) return map[clean];
+    }
+  } catch (e) {}
+  return null;
+}
+
+export async function logHighConvictionSignals(analyticsList = []) {
+  if (!isMongoConnected || !mongoDb) return 0;
+  const today = new Date().toISOString().split("T")[0];
+  const highSignals = analyticsList.filter((a) => a && a.symbol && Number(a.conviction) >= 7.0);
+  if (highSignals.length === 0) return 0;
+
+  try {
+    const col = mongoDb.collection("signal_history");
+    const ops = highSignals.map((a) => ({
+      updateOne: {
+        filter: { date: today, symbol: a.symbol },
+        update: {
+          $setOnInsert: {
+            date: today,
+            symbol: a.symbol,
+            stockId: a.stockId || `NSE:${a.symbol}`,
+            setupType: a.setupType,
+            conviction: a.conviction,
+            paceType: a.paceProfile?.paceType || null,
+            entryPrice: a.tradePlan?.entryPrice || null,
+            targetPrice: a.tradePlan?.targetPrice || null,
+            stopLoss: a.tradePlan?.stopLoss || null,
+            medianDaysToTarget: a.tradePlan?.medianDaysToTarget || null,
+            calibratedWinRate: a.tradePlan?.calibratedWinRate || null,
+            createdAt: new Date().toISOString(),
+          },
+        },
+        upsert: true,
+      },
+    }));
+    await col.bulkWrite(ops, { ordered: false });
+    return highSignals.length;
+  } catch (e) {
+    console.error("Mongo logHighConvictionSignals error:", e.message);
+    return 0;
+  }
+}
+
 export default {
   MIN_MARKET_CAP_CR,
   MIN_MARKET_CAP_INR,
@@ -494,4 +603,7 @@ export default {
   compressCandles,
   getStockMetaList,
   saveStockMetaList,
+  saveStockAnalyticsList,
+  getStockAnalytics,
+  logHighConvictionSignals,
 };

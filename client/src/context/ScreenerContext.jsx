@@ -287,13 +287,32 @@ export function ScreenerProvider({ children }) {
   const startRefresh = useCallback(async (mode = 'full') => {
     if (refreshState.running) return;
     try {
+      setRefreshState((prev) => ({
+        ...prev,
+        running: true,
+        error: null,
+        stage: 'Syncing live market data...'
+      }));
+
       const res = await triggerRefreshAPI(mode);
       if (res.status) {
         setRefreshState(res.status);
       }
+
+      // Synchronous live scan already finished on the server
+      if (res.status && !res.status.running) {
+        if (!res.status.error) {
+          showToast('Data refreshed successfully!', 'success');
+          await loadData();
+        } else {
+          showToast(`Refresh failed: ${res.status.error}`, 'error');
+        }
+        return;
+      }
+
       showToast('Data refresh initiated...', 'info');
 
-      // Start Polling
+      // Start Polling for background EOD/incremental pipeline
       if (pollingRef.current) clearInterval(pollingRef.current);
       pollingRef.current = setInterval(async () => {
         try {
@@ -315,6 +334,37 @@ export function ScreenerProvider({ children }) {
         }
       }, 1500);
     } catch (err) {
+      if (String(err.message || '').toLowerCase().includes('already in progress')) {
+        try {
+          const status = await getRefreshStatusAPI();
+          setRefreshState(status);
+          if (status.running) {
+            showToast('Refresh already in progress...', 'info');
+            if (pollingRef.current) clearInterval(pollingRef.current);
+            pollingRef.current = setInterval(async () => {
+              try {
+                const nextStatus = await getRefreshStatusAPI();
+                setRefreshState(nextStatus);
+                if (!nextStatus.running) {
+                  clearInterval(pollingRef.current);
+                  pollingRef.current = null;
+                  if (!nextStatus.error) {
+                    showToast('Data refreshed successfully!', 'success');
+                    loadData();
+                  } else {
+                    showToast(`Refresh ended: ${nextStatus.error}`, 'error');
+                  }
+                }
+              } catch (e) {
+                clearInterval(pollingRef.current);
+                pollingRef.current = null;
+              }
+            }, 1500);
+            return;
+          }
+        } catch (_) {}
+      }
+      setRefreshState((prev) => ({ ...prev, running: false, error: err.message }));
       showToast(err.message, 'error');
     }
   }, [refreshState.running, showToast, loadData]);

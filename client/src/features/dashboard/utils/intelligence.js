@@ -73,62 +73,58 @@ export function getSparklineData(stock, period = '30D') {
 /**
  * Period-aware opportunity discovery (returns 0–5 quality candidates, never raw top gainers)
  */
-export function selectOpportunities(stocks = [], period = '30D') {
-  const p = String(period || '30D').toUpperCase();
+/**
+ * Selects top conviction-driven Opportunities based purely on our multi-factor
+ * Conviction Engine (0–10), pace alignment, and historical setup win-rate.
+ */
+export function selectOpportunities(stocks = []) {
   const scored = [];
 
   for (const s of stocks) {
     if (s.catalyst?.hasAdverseCatalyst) continue;
 
-    const ind = s.indicators || {};
     const setup = s.setup || {};
-    const ret = getReturnForPeriod(s, p);
-    const dayRet = getReturnForPeriod(s, '1D');
-    const relVol = Number(s.relVol ?? ind.relVol ?? 1);
-    const conf = Number(s.confidenceScore ?? s.confidence?.score ?? setup.score ?? 0);
+    const tp = s.tradePlan || {};
+    const conviction = Number(s.conviction ?? s.confidence?.score ?? setup.score ?? 0);
+    if (conviction <= 6.0) continue;
+
+    const calibratedWinRate = Number(tp.calibratedWinRate ?? 60);
+    const riskReward = Number(tp.riskReward ?? 1.5);
+    const targetPct = Number(tp.targetPct ?? setup.expectedMovePct ?? 4.5);
+    const estimatedDaysRange = tp.estimatedDaysRange || s.actionableOpportunity?.timeHorizon || '4 - 8 Days';
     const isBreakout = Boolean(s._breakout || setup.type === 'breakout');
     const isReversal = Boolean(s._reversal || setup.type === 'reversal');
 
-    // Exclude already-overextended 1D spikes (> 9%) or deeply broken stocks
-    if (dayRet > 9 || conf < 6.5) continue;
+    const setupLabel = isBreakout ? 'Breakout' : isReversal ? 'Dip Reversal' : 'Setup';
+    const paceLabel = s.paceLabel || null;
+    const headlineReason =
+      (Array.isArray(s.buyFactors) && s.buyFactors[0]) ||
+      s.actionableOpportunity?.headlineReason ||
+      setup.reasons?.[0] ||
+      s.name ||
+      s.symbol;
 
-    let rank = conf * 10;
-    let label = null;
-
-    if (p === '1D') {
-      if (relVol < 1.15) continue;
-      rank += Math.min(relVol, 4) * 12 + (isBreakout ? 18 : 0) + (dayRet > 0.5 && dayRet <= 6 ? 10 : 0);
-      label = isBreakout ? 'Breakout' : 'Momentum';
-    } else if (p === '5D') {
-      if (ret <= 0 && !isReversal) continue;
-      rank += (isBreakout ? 16 : isReversal ? 12 : 0) + Math.min(relVol, 3) * 8 + Math.min(Math.max(ret, 0), 12);
-      label = isBreakout ? 'Continuation' : isReversal ? 'Pullback' : 'Trend';
-    } else if (p === '30D') {
-      if (!isBreakout && !isReversal && ret < 2) continue;
-      rank += (isBreakout ? 15 : isReversal ? 14 : 0) + Math.min(Math.max(ret, 0), 20) * 0.8;
-      label = isBreakout ? 'Breakout' : isReversal ? 'Pullback' : 'Sustained';
-    } else if (p === '6M') {
-      if (ret < 8) continue;
-      rank += Math.min(ret, 45) * 0.6 + (s.pe > 0 && s.pe < 45 ? 10 : 0);
-      label = 'Structural';
-    } else {
-      // 1Y
-      if (ret < 12) continue;
-      rank += Math.min(ret, 60) * 0.5 + (s.pe > 0 && s.pe < 40 ? 12 : 0);
-      label = 'Compounder';
-    }
+    const rank =
+      conviction * 100 +
+      (conviction >= 7.0 ? 50 : 0) +
+      calibratedWinRate * 0.6 +
+      Math.min(riskReward, 4) * 5;
 
     scored.push({
       stock: s,
       rank,
-      periodReturn: ret,
-      setupLabel: label
+      conviction,
+      convictionTier: s.convictionTier || (conviction >= 7.0 ? 'High Conviction' : 'Watchlist'),
+      setupLabel,
+      paceLabel,
+      targetPct,
+      estimatedDaysRange,
+      calibratedWinRate,
+      headlineReason
     });
   }
 
-  return scored
-    .sort((a, b) => b.rank - a.rank)
-    .slice(0, 5);
+  return scored.sort((a, b) => b.rank - a.rank);
 }
 
 export function getMarketMovers(stocks = [], period = '1D', direction = 'gainers') {

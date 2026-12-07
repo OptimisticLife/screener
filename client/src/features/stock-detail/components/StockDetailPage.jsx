@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useScreener } from '../../../context/ScreenerContext.jsx';
-import { fetchCandles, fetchHistory, fetchStockDetails, fetchStockNews } from '../../../services/api.js';
+import { fetchCandles, fetchHistory, fetchStockAnalytics, fetchStockDetails, fetchStockNews } from '../../../services/api.js';
 import { StockHeader } from './StockHeader.jsx';
 import { OHLCChart } from './OHLCChart.jsx';
 import { PerformanceSummary } from './PerformanceSummary.jsx';
@@ -46,6 +46,7 @@ export function StockDetailPage({ stock }) {
   const [dailyCandles, setDailyCandles] = useState(stock.candles || []);
   const [longCandles, setLongCandles] = useState([]);
   const [detailsState, setDetailsState] = useState({ symbol: '', data: null });
+  const [analyticsState, setAnalyticsState] = useState({ symbol: '', data: null });
   const [newsState, setNewsState] = useState({ symbol: '', items: [] });
 
   const chartKey = `${stock.symbol}:${timeframe}`;
@@ -55,6 +56,7 @@ export function StockDetailPage({ stock }) {
 
   const loadingDetails = detailsState.symbol !== stock.symbol;
   const details = detailsState.symbol === stock.symbol ? detailsState.data : null;
+  const analytics = analyticsState.symbol === stock.symbol ? analyticsState.data : null;
 
   const loadingNews = newsState.symbol !== stock.symbol;
   const news = newsState.symbol === stock.symbol ? newsState.items : [];
@@ -87,6 +89,14 @@ export function StockDetailPage({ stock }) {
       })
       .catch(() => {
         if (active) setDetailsState({ symbol: sym, data: null });
+      });
+
+    fetchStockAnalytics(sym)
+      .then((res) => {
+        if (active) setAnalyticsState({ symbol: sym, data: res });
+      })
+      .catch(() => {
+        if (active) setAnalyticsState({ symbol: sym, data: null });
       });
 
     fetchStockNews(sym)
@@ -131,11 +141,14 @@ export function StockDetailPage({ stock }) {
 
   const rsiVal = fmt(ind.weeklyRSI || ind.rsi14 || ind.rsi || 52.4, 1);
   const rsiNum = parseFloat(rsiVal);
-  const targetPrice = setup.target || +(price * 1.055).toFixed(2);
-  const stopLossPrice = setup.stopLoss || +(price * 0.975).toFixed(2);
-  const targetPct = setup.targetPct != null ? setup.targetPct : +(((targetPrice - price) / price) * 100).toFixed(1);
-  const stopPct = setup.riskPct != null ? setup.riskPct : +(((price - stopLossPrice) / price) * 100).toFixed(1);
-  const rr = stopPct > 0 ? (targetPct / stopPct).toFixed(1) : '2.2';
+  const tradePlan = analytics?.tradePlan || stock.tradePlan || {};
+  const targetPrice = tradePlan.targetPrice || setup.target || +(price * 1.055).toFixed(2);
+  const stopLossPrice = tradePlan.stopLoss || setup.stopLoss || +(price * 0.975).toFixed(2);
+  const targetPct = tradePlan.targetPct != null ? tradePlan.targetPct : (setup.targetPct != null ? setup.targetPct : +(((targetPrice - price) / price) * 100).toFixed(1));
+  const stopPct = tradePlan.stopPct != null ? tradePlan.stopPct : (setup.riskPct != null ? setup.riskPct : +(((price - stopLossPrice) / price) * 100).toFixed(1));
+  const rr = tradePlan.riskReward != null ? tradePlan.riskReward : (stopPct > 0 ? (targetPct / stopPct).toFixed(1) : '2.2');
+  const paceProfile = analytics?.paceProfile || (stock.paceLabel ? { label: stock.paceLabel, guidance: stock.paceGuidance, paceType: stock.paceType } : null);
+  const pastPicks = analytics?.recentPastPicks || [];
 
   const confidence = stock.confidence || {
     score: 7,
@@ -310,6 +323,99 @@ export function StockDetailPage({ stock }) {
           />
         </div>
       </div>
+
+      {/* 3B. Pace Profile, Est. Days to Exit & Historical Past Picks */}
+      {(paceProfile || pastPicks.length > 0) && (
+        <Card>
+          <CardHeader className="border-b border-[rgba(24,17,16,0.05)] pb-4">
+            <div>
+              <CardTitle>Pace Rhythm & Historical Time-to-Exit</CardTitle>
+              <p className="mt-1 text-[13px] text-ink-secondary">
+                {paceProfile?.guidance || 'Historical simulation of similar entry setups over the past 250 trading days'}
+              </p>
+            </div>
+            {paceProfile?.label && (
+              <Badge tone="accent">{paceProfile.label}</Badge>
+            )}
+          </CardHeader>
+          <CardContent className="pt-5 space-y-5">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <div>
+                <div className="text-xs text-ink-secondary">Est. Days to Exit</div>
+                <div className="ds-num mt-1 text-[17px] text-ink">
+                  {tradePlan.estimatedDaysRange || stock.actionableOpportunity?.timeHorizon || '4 - 8 Days'}
+                </div>
+                {tradePlan.medianDaysToTarget != null && (
+                  <div className="ds-num text-xs text-ink-muted">Median {tradePlan.medianDaysToTarget}d</div>
+                )}
+              </div>
+              <div>
+                <div className="text-xs text-ink-secondary">Calibrated Win-Rate</div>
+                <div className="ds-num mt-1 text-[17px] text-bull">
+                  {tradePlan.calibratedWinRate != null ? `${tradePlan.calibratedWinRate}%` : '—'}
+                </div>
+                {tradePlan.sampleSize != null && (
+                  <div className="ds-num text-xs text-ink-muted">{tradePlan.sampleSize} past triggers</div>
+                )}
+              </div>
+              <div>
+                <div className="text-xs text-ink-secondary">Spike-Fade Rate</div>
+                <div className="ds-num mt-1 text-[17px] text-ink">
+                  {paceProfile?.spikeFadeRate != null ? `${paceProfile.spikeFadeRate}%` : '—'}
+                </div>
+                <div className="ds-num text-xs text-ink-muted">
+                  ATR {paceProfile?.atrPct != null ? `${paceProfile.atrPct}%` : '—'}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs text-ink-secondary">Weekly Recovery</div>
+                <div className="ds-num mt-1 text-[17px] text-ink">
+                  {paceProfile?.weeklyReversalRate != null ? `${paceProfile.weeklyReversalRate}%` : '—'}
+                </div>
+                <div className="ds-num text-xs text-ink-muted">
+                  Streaks +{paceProfile?.avgGreenStreak ?? '—'}d / -{paceProfile?.avgRedStreak ?? '—'}d
+                </div>
+              </div>
+            </div>
+
+            {pastPicks.length > 0 && (
+              <div>
+                <div className="mb-2.5 text-[11px] uppercase tracking-[0.06em] text-ink-muted">
+                  Past Similar Picks (250D Backtest)
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-[12.5px]">
+                    <thead>
+                      <tr className="border-b border-[rgba(24,17,16,0.06)] text-ink-muted">
+                        <th className="py-2 pr-3 font-normal">Entry Date</th>
+                        <th className="py-2 pr-3 font-normal">Entry</th>
+                        <th className="py-2 pr-3 font-normal">Target</th>
+                        <th className="py-2 pr-3 font-normal">Days</th>
+                        <th className="py-2 font-normal text-right">Outcome</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pastPicks.slice(0, 6).map((p, idx) => (
+                        <tr key={`${p.entryDate}-${idx}`} className="border-b border-[rgba(24,17,16,0.04)] last:border-0">
+                          <td className="ds-num py-2 pr-3 text-ink-secondary">{p.entryDate}</td>
+                          <td className="ds-num py-2 pr-3 text-ink">₹{fmtPrice(p.entryPrice)}</td>
+                          <td className="ds-num py-2 pr-3 text-ink">₹{fmtPrice(p.targetPrice)}</td>
+                          <td className="ds-num py-2 pr-3 text-ink-secondary">{p.daysTaken}d</td>
+                          <td className="py-2 text-right">
+                            <Badge tone={p.outcome === 'WIN' ? 'bull' : p.outcome === 'LOSS' ? 'bear' : 'neutral'}>
+                              {p.outcome} ({p.returnPct >= 0 ? '+' : ''}{p.returnPct}%)
+                            </Badge>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* 4. Key Metrics */}
       <KeyMetrics

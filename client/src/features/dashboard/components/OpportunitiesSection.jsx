@@ -1,85 +1,109 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card.jsx';
-import { PeriodSelector } from './PeriodSelector.jsx';
 import { StockLogo } from './StockLogo.jsx';
 import { StockSparkline } from './StockSparkline.jsx';
 import { getSparklineData, selectOpportunities } from '../utils/intelligence.js';
 import { fmt, fmtPrice } from '../../../utils/formatters.js';
 
 export function OpportunitiesSection({ stocks = [], onSelectStock }) {
-  const [period, setPeriod] = useState('30D');
-
-  const candidates = useMemo(
-    () => selectOpportunities(stocks, period),
-    [stocks, period]
-  );
+  const candidates = useMemo(() => selectOpportunities(stocks), [stocks]);
 
   return (
-    <Card className="h-full">
-      <CardHeader className="flex-col gap-3 border-b border-[rgba(24,17,16,0.05)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+    <Card className="h-full overflow-hidden">
+      <CardHeader className="border-b border-[rgba(24,17,16,0.05)] pb-4">
         <div>
           <CardTitle>Opportunities</CardTitle>
           <p className="mt-1 text-[13px] font-normal text-ink-secondary">
-            Curated research candidates for {period}
+            Stocks ranked by conviction &amp; exit horizon
           </p>
         </div>
-
-        <PeriodSelector value={period} onChange={setPeriod} />
       </CardHeader>
 
       <CardContent className="pt-2">
         {candidates.length === 0 ? (
           <div className="my-4 rounded-2xl bg-subtle/50 px-6 py-10 text-center">
-            <p className="text-[15px] font-normal text-ink">No high-conviction setups for {period}</p>
+            <p className="text-[15px] font-normal text-ink">No conviction &gt; 6.0 setups right now</p>
             <p className="mt-1 text-[13px] text-ink-secondary">
-              Try another horizon or inspect Market Movers.
+              Waiting for setups to pass trend, pace, and win-rate gates.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[rgba(24,17,16,0.06)]">
-            {candidates.map(({ stock, periodReturn, setupLabel }) => {
+          <>
+          <div className="max-h-[340px] overflow-y-auto divide-y divide-[rgba(24,17,16,0.06)] pr-1 sm:max-h-none sm:overflow-visible sm:pr-0">
+            {candidates.map(({
+              stock,
+              conviction,
+              setupLabel,
+              paceLabel,
+              targetPct,
+              estimatedDaysRange
+            }) => {
               const price = stock.price ?? stock.indicators?.latestClose ?? 0;
-              const isPos = periodReturn >= 0;
-              const spark = getSparklineData(stock, period);
+              const isHigh = conviction >= 7.0;
+              const spark = getSparklineData(stock, '30D');
+              const daysClean = String(estimatedDaysRange || '5 - 9 Days')
+                .replace(/\s*Days?/i, 'd')
+                .replace(/\s*-\s*/g, '–');
 
               return (
                 <button
                   key={stock.symbol}
                   type="button"
                   onClick={() => onSelectStock(stock)}
-                  className="grid w-full grid-cols-[minmax(0,1fr)_108px] items-center gap-4 py-3.5 text-left transition-colors hover:bg-subtle/35 px-2 -mx-2 rounded-xl cursor-pointer sm:grid-cols-[minmax(0,1fr)_88px_116px]"
+                  className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2.5 sm:py-3.5 text-left transition-colors hover:bg-subtle/35 px-2 -mx-2 rounded-xl cursor-pointer sm:grid-cols-[minmax(0,1fr)_88px_156px] sm:gap-4"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                     <StockLogo symbol={stock.symbol} />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-[15px] font-normal text-ink">{stock.symbol}</span>
-                        {setupLabel && (
-                          <span className="text-[11px] font-normal text-accent">{setupLabel}</span>
+                        <span className="text-[14.5px] sm:text-[15px] font-normal text-ink truncate">
+                          {stock.symbol}
+                        </span>
+                        {(paceLabel || setupLabel) && (
+                          <span className="hidden sm:inline-block shrink-0 rounded-full bg-subtle/80 px-2 py-0.5 text-[10.5px] font-normal text-ink-secondary">
+                            {paceLabel || setupLabel}
+                          </span>
                         )}
                       </div>
-                      <div className="truncate text-[13px] font-light text-ink-secondary">
+                      <div className="truncate text-[12px] font-light text-ink-secondary">
                         {stock.name || stock.symbol}
                       </div>
                     </div>
                   </div>
 
                   <div className="hidden justify-center sm:flex">
-                    <StockSparkline data={spark} positive={isPos} width={76} height={26} />
+                    <StockSparkline data={spark} positive={isHigh} width={76} height={26} />
                   </div>
 
                   <div className="text-right">
-                    <div className="ds-num text-[16px] font-normal text-ink">
-                      ₹{fmtPrice(price)}
+                    <div className="flex items-center justify-end gap-1.5 sm:gap-2">
+                      <span className="ds-num text-[14.5px] sm:text-[15px] font-normal text-ink">
+                        ₹{fmtPrice(price)}
+                      </span>
+                      <span
+                        className={`ds-num rounded-full px-1.5 sm:px-2 py-0.5 text-[10.5px] sm:text-[11px] font-normal ${
+                          isHigh
+                            ? 'bg-[#e9f5ef] text-bull'
+                            : 'bg-accent-soft text-accent'
+                        }`}
+                        title="Conviction Score (out of 10)"
+                      >
+                        {conviction.toFixed(1)}
+                      </span>
                     </div>
-                    <div className={`ds-num text-[14px] font-normal ${isPos ? 'text-bull' : 'text-bear'}`}>
-                      {isPos ? '+' : ''}{fmt(periodReturn)}%
+                    <div className="ds-num mt-0.5 text-[11.5px] sm:text-[12px] font-normal text-bull">
+                      <span className="sm:hidden">+{fmt(targetPct, 1)}% · {daysClean}</span>
+                      <span className="hidden sm:inline">Est. +{fmt(targetPct, 1)}% in {daysClean}</span>
                     </div>
                   </div>
                 </button>
               );
             })}
           </div>
+          <div className="ds-num pt-3 text-[12px] font-light text-ink-muted">
+            {candidates.length} opportunities above 6.0 conviction
+          </div>
+          </>
         )}
       </CardContent>
     </Card>

@@ -18,15 +18,15 @@ export async function triggerRefresh(req, res) {
   }
 
   const mode = req.body?.mode || 'live';
-  if (mode === 'eod' || mode === 'incremental') {
+  if (mode === 'full' || mode === 'eod' || mode === 'incremental') {
     schedulerService.startRefresh('incremental');
     return res.json({
-      message: 'Post-market daily candle refresh started',
+      message: 'Daily stock data & candle refresh started',
       status: schedulerService.getStatus()
     });
   }
 
-  // Manual trigger pulls today's latest live data only (1 TradingView request)
+  // Lightweight live-only trigger pulls today's latest TradingView scan (1 request)
   await schedulerService.runLiveScanOnly();
   return res.json({
     message: 'Live daily data synced',

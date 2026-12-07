@@ -7,7 +7,6 @@ import { MarketMovers } from './MarketMovers.jsx';
 import { TopMarketNews } from './TopMarketNews.jsx';
 import { SectorPerformance } from './SectorPerformance.jsx';
 import { MarketBreadth } from './MarketBreadth.jsx';
-import { MarketExtremes } from './MarketExtremes.jsx';
 import { DashboardSkeleton } from '../../../components/common/PageSkeletons.jsx';
 
 const INDEX_LABELS = {
@@ -31,24 +30,34 @@ export function DashboardView() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
           <h1 className="ds-title">Market Intelligence</h1>
-          <p className="ds-subtitle mt-1.5">
-            {INDEX_LABELS[selectedIndex]} universe · Curated setups, movers & catalysts
+          <p className="ds-subtitle mt-1">
+            {INDEX_LABELS[selectedIndex]} universe · Curated setups, movers &amp; catalysts
           </p>
         </div>
       </div>
 
-      {/* 1. Market Overview */}
-      <MarketOverview
-        selectedIndex={selectedIndex}
-        onSelectIndex={setSelectedIndex}
-      />
+      {/* 1. Hero Bento Row: Market Overview Chart + Market Breadth */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <MarketOverview
+            selectedIndex={selectedIndex}
+            onSelectIndex={setSelectedIndex}
+          />
+        </div>
+        <div className="lg:col-span-4">
+          <MarketBreadth
+            stocks={universeStocks}
+            indexLabel={INDEX_LABELS[selectedIndex]}
+          />
+        </div>
+      </div>
 
-      {/* 2. Opportunities & 3. Market Movers */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {/* 2. Opportunities & Market Movers */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <OpportunitiesSection
             stocks={universeStocks}
@@ -63,8 +72,8 @@ export function DashboardView() {
         </div>
       </div>
 
-      {/* 4. Top Market News & 5. Sector Performance */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {/* 3. Top Market News & Sector Performance */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <TopMarketNews
             stocks={allStocks}
@@ -73,22 +82,6 @@ export function DashboardView() {
         </div>
         <div className="lg:col-span-5">
           <SectorPerformance
-            stocks={universeStocks}
-            onSelectStock={openStockDetail}
-          />
-        </div>
-      </div>
-
-      {/* 6. Market Breadth & 7. 52-Week Highs and Lows */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <MarketBreadth
-            stocks={universeStocks}
-            indexLabel={INDEX_LABELS[selectedIndex]}
-          />
-        </div>
-        <div className="lg:col-span-7">
-          <MarketExtremes
             stocks={universeStocks}
             onSelectStock={openStockDetail}
           />

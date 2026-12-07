@@ -6,6 +6,7 @@ import { fetchOneYearCandles, fetchHistoricalCandles, fetchIndexSeries, fetchSto
 import { fetchStockNews } from '../services/newsService.js';
 import { validateStockUniverse } from '../services/dataValidator.js';
 import { evaluateStockOpportunity } from '../services/opportunityEngine.js';
+import { analyzeStockDeep } from '../analysis/index.js';
 import { getTradingViewMap } from '../services/tradingViewService.js';
 import cacheService from '../services/cacheService.js';
 
@@ -187,10 +188,15 @@ export async function getStocks(req, res) {
     // Quality Gate: Strict >= ₹1,000 Cr & Data Validation
     const { validStocks } = validateStockUniverse(baseList);
 
-    // Run Opportunity Engine & Scoring
+    // Run Opportunity Engine & Deep Conviction/Pace Engine
     const enriched = validStocks.map((s) => {
       const candles = compactMap[s.symbol] || s.candles || [];
-      return evaluateStockOpportunity(s, candles, compactMap);
+      const opp = evaluateStockOpportunity(s, candles, compactMap);
+      const { summary } = analyzeStockDeep(opp, candles, {
+        setupType: opp.setup?.type,
+        seasonality: opp.seasonality
+      });
+      return { ...opp, ...summary };
     });
 
         return {
@@ -390,5 +396,38 @@ export async function getMarketNews(req, res) {
     res.json(value);
   } catch (err) {
     res.status(500).json({ items: [], count: 0, error: err.message });
+  }
+}
+
+export async function getStockAnalytics(req, res) {
+  try {
+    const cleanSymbol = String(req.params.symbol || '').trim().toUpperCase();
+    if (!cleanSymbol) {
+      return res.status(400).json({ error: 'Symbol is required' });
+    }
+
+    const stored = await db.getStockAnalytics(cleanSymbol);
+    if (stored) {
+      return res.json(stored);
+    }
+
+    // Fallback: compute on-the-fly from stored compact candles + stock meta
+    const [candles, metaList] = await Promise.all([
+      db.getCompactCandles(cleanSymbol),
+      db.getStockMetaList()
+    ]);
+    const stock = metaList.find((s) => s.symbol === cleanSymbol) || { symbol: cleanSymbol };
+    const opp = evaluateStockOpportunity(stock, candles || [], {});
+    const { analytics } = analyzeStockDeep(opp, candles || [], {
+      setupType: opp.setup?.type,
+      seasonality: opp.seasonality
+    });
+
+    if (!analytics) {
+      return res.status(404).json({ error: 'Insufficient candle data for analytics' });
+    }
+    return res.json(analytics);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 }
