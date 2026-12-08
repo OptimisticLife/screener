@@ -13,6 +13,7 @@ import {
 } from '../../../services/api.js';
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card.jsx';
 import { Button } from '../../../components/ui/button.jsx';
+import { DashboardSkeleton } from '../../../components/common/PageSkeletons.jsx';
 import { PortfolioSummaryHeader } from './PortfolioSummaryHeader.jsx';
 import { HoldingsTable } from './HoldingsTable.jsx';
 import { HoldingIntelligencePanel } from './HoldingIntelligencePanel.jsx';
@@ -196,6 +197,10 @@ export function PortfolioView() {
         </Card>
       </div>
     );
+  }
+
+  if (loading && !data) {
+    return <DashboardSkeleton />;
   }
 
   return (

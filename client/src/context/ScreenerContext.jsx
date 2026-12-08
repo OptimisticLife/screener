@@ -7,7 +7,7 @@ import { useAuth } from './AuthContext.jsx';
 
 const ScreenerContext = createContext();
 
-const KNOWN_TABS = new Set(['all', 'breakouts', 'reversals', 'watchlist', 'planner', 'profile']);
+const KNOWN_TABS = new Set(['all', 'portfolio', 'breakouts', 'reversals', 'watchlist', 'planner', 'profile']);
 
 function parseRoute(pathname = '/') {
   const clean = String(pathname || '/').replace(/\/+$/, '') || '/';

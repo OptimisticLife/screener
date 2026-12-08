@@ -24,6 +24,13 @@ const DEFAULT_HOLDINGS = [
 const DEFAULT_CASH_BALANCE = 65000;
 const HOLDING_DATA_TTL_MS = 15 * 60 * 1000;
 
+function withTimeout(promise, ms, fallback = null) {
+  return Promise.race([
+    promise,
+    new Promise((resolve) => setTimeout(() => resolve(fallback), ms))
+  ]);
+}
+
 async function getHoldingMarketBundle(symbol, stockMetaMap, forceRefresh = false) {
   const cleanSym = String(symbol || '').trim().toUpperCase().replace(/\.NS$/, '');
   const cacheKey = `holding:bundle:v2:${cleanSym}`;
@@ -37,7 +44,7 @@ async function getHoldingMarketBundle(symbol, stockMetaMap, forceRefresh = false
 
   if (!candles || candles.length < 15 || forceRefresh) {
     try {
-      const yahooRes = await fetchOneYearCandles(cleanSym);
+      const yahooRes = await withTimeout(fetchOneYearCandles(cleanSym), 5000, []);
       const fetchedCandles = Array.isArray(yahooRes) ? yahooRes : (yahooRes?.candles || []);
       if (fetchedCandles.length > 0) {
         candles = fetchedCandles;
@@ -58,8 +65,8 @@ async function getHoldingMarketBundle(symbol, stockMetaMap, forceRefresh = false
   }
 
   const [newsRes, detailsRes] = await Promise.allSettled([
-    fetchStockNews(cleanSym),
-    fetchStockDetails(cleanSym)
+    withTimeout(fetchStockNews(cleanSym), 3500, { news: [] }),
+    withTimeout(fetchStockDetails(cleanSym), 3500, null)
   ]);
 
   const newsItems = newsRes.status === 'fulfilled' ? (newsRes.value?.news || []) : [];
