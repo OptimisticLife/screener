@@ -18,6 +18,7 @@ import { buildWatchlistIntelligence } from '../utils/watchlistIntelligence.js';
 import { WatchlistHeader } from './WatchlistHeader.jsx';
 import { WatchlistCategoryTabs } from './WatchlistCategoryTabs.jsx';
 import { WatchlistIntelligence } from './WatchlistIntelligence.jsx';
+import { WatchlistPredictions } from './WatchlistPredictions.jsx';
 import { WatchlistStockList } from './WatchlistStockList.jsx';
 import { WatchlistNews } from './WatchlistNews.jsx';
 import { WatchlistEmptyState } from './WatchlistEmptyState.jsx';
@@ -472,6 +473,12 @@ export function WatchlistView() {
           {/* SECTION 03: Watchlist Intelligence */}
           <WatchlistIntelligence
             observations={observations}
+            onSelectStock={openStockDetail}
+          />
+
+          {/* SECTION 04: Next-Day Stock Predictions & Self-Scoring */}
+          <WatchlistPredictions
+            stocks={savedStocks}
             onSelectStock={openStockDetail}
           />
 

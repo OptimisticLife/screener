@@ -9,7 +9,7 @@ export function OpportunitiesSection({ stocks = [], onSelectStock }) {
   const candidates = useMemo(() => selectOpportunities(stocks), [stocks]);
 
   return (
-    <Card className="h-full overflow-hidden">
+    <Card className="h-full flex flex-col overflow-hidden">
       <CardHeader className="border-b border-[rgba(24,17,16,0.05)] pb-4">
         <div>
           <CardTitle>Opportunities</CardTitle>
@@ -19,7 +19,7 @@ export function OpportunitiesSection({ stocks = [], onSelectStock }) {
         </div>
       </CardHeader>
 
-      <CardContent className="pt-2">
+      <CardContent className="pt-2 pb-4 flex-1 flex flex-col min-h-0">
         {candidates.length === 0 ? (
           <div className="my-4 rounded-2xl bg-subtle/50 px-6 py-10 text-center">
             <p className="text-[15px] font-normal text-ink">No conviction &gt; 6.0 setups right now</p>
@@ -29,7 +29,8 @@ export function OpportunitiesSection({ stocks = [], onSelectStock }) {
           </div>
         ) : (
           <>
-          <div className="max-h-[340px] overflow-y-auto divide-y divide-[rgba(24,17,16,0.06)] pr-1 sm:max-h-none sm:overflow-visible sm:pr-0">
+          <div className="relative flex-1 min-h-[340px]">
+            <div className="thin-scrollbar max-h-[340px] sm:max-h-none sm:absolute sm:inset-0 overflow-y-auto divide-y divide-[rgba(24,17,16,0.06)] pr-1.5 pb-6">
             {candidates.map(({
               stock,
               conviction,
@@ -99,8 +100,13 @@ export function OpportunitiesSection({ stocks = [], onSelectStock }) {
                 </button>
               );
             })}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-surface via-surface/80 to-transparent"
+            />
           </div>
-          <div className="ds-num pt-3 text-[12px] font-light text-ink-muted">
+          <div className="ds-num pt-2.5 text-[12px] font-light text-ink-muted shrink-0">
             {candidates.length} opportunities above 6.0 conviction
           </div>
           </>

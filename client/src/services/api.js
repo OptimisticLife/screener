@@ -161,3 +161,20 @@ export async function savePortfolioPlanAPI(plan) {
   if (!res.ok) throw new Error(data.error || 'Failed to save plan');
   return data;
 }
+
+export async function fetchWatchlistPredictionsAPI() {
+  const res = await fetch('/api/predictions/watchlist', { credentials: 'include' });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Failed to load predictions');
+  return data;
+}
+
+export async function runWatchlistPredictionsAPI() {
+  const res = await fetch('/api/predictions/watchlist/run', {
+    method: 'POST',
+    credentials: 'include'
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Failed to run predictions');
+  return data;
+}

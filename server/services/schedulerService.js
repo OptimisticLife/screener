@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import pipelineService, { PIPELINE_STAGES } from './pipelineService.js';
 import cacheService from './cacheService.js';
 import { fetchTradingViewLiveScan } from './tradingViewService.js';
+import { runPostMarketWatchlistPredictions } from '../controllers/predictionController.js';
 import db from '../db/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -217,6 +218,13 @@ class SchedulerService {
           completedCount: this.currentRefresh.completedCount,
           stage: 'Analysis Complete'
         }).catch(() => {});
+        runPostMarketWatchlistPredictions()
+          .then((r) => {
+            if (r?.createdCount || r?.verifiedCount) {
+              console.log(`🔮 [POST-MARKET PREDICTIONS] Verified: ${r.verifiedCount}, Generated: ${r.createdCount}`);
+            }
+          })
+          .catch(() => {});
       } else {
         this.currentRefresh.stage = PIPELINE_STAGES.ERROR;
         this.currentRefresh.error = `Process exited with code ${code}`;

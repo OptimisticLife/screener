@@ -13,6 +13,7 @@ import dbRoutes from './routes/dbRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import watchlistRoutes from './routes/watchlistRoutes.js';
 import holdingsRoutes from './routes/holdingsRoutes.js';
+import predictionRoutes from './routes/predictionRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -34,6 +35,7 @@ app.use('/api', dbRoutes);
 app.use('/api', authRoutes);
 app.use('/api', watchlistRoutes);
 app.use('/api', holdingsRoutes);
+app.use('/api', predictionRoutes);
 
 // Static assets & SPA fallback
 const distDir = path.join(rootDir, 'dist');

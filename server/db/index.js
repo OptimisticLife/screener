@@ -97,6 +97,12 @@ export async function initDB() {
     await mongoDb
       .collection("signal_history")
       .createIndex({ date: 1, symbol: 1 }, { unique: true });
+    await mongoDb
+      .collection("predictions")
+      .createIndex({ symbol: 1, baseDate: 1 }, { unique: true });
+    await mongoDb
+      .collection("predictions")
+      .createIndex({ targetDate: -1 });
 
     console.log(
       `🍃 Connected to MongoDB: ${DB_NAME} (${MONGODB_URI.includes("@") ? "Cloud Atlas" : "Local"})`,
@@ -588,6 +594,73 @@ export async function logHighConvictionSignals(analyticsList = []) {
   }
 }
 
+export async function savePredictions(predictions = []) {
+  if (!isMongoConnected || !mongoDb) return 0;
+  const valid = predictions.filter((p) => p && p.symbol && p.baseDate);
+  if (valid.length === 0) return 0;
+
+  try {
+    const col = mongoDb.collection("predictions");
+    const ops = valid.map((p) => ({
+      updateOne: {
+        filter: { symbol: p.symbol, baseDate: p.baseDate },
+        update: { $setOnInsert: p },
+        upsert: true,
+      },
+    }));
+    await col.bulkWrite(ops, { ordered: false });
+    return valid.length;
+  } catch (e) {
+    console.error("Mongo savePredictions error:", e.message);
+    return 0;
+  }
+}
+
+export async function getPredictionsBySymbols(symbols = [], limit = 60) {
+  if (!isMongoConnected || !mongoDb) return [];
+  const clean = symbols.map((s) => String(s || "").trim().toUpperCase().replace(/^NSE:/, "")).filter(Boolean);
+  if (clean.length === 0) return [];
+  try {
+    return await mongoDb
+      .collection("predictions")
+      .find({ symbol: { $in: clean } })
+      .sort({ baseDate: -1, createdAt: -1 })
+      .limit(limit)
+      .toArray();
+  } catch (e) {
+    console.error("Mongo getPredictionsBySymbols error:", e.message);
+    return [];
+  }
+}
+
+export async function getPendingPredictions(symbols = null) {
+  if (!isMongoConnected || !mongoDb) return [];
+  try {
+    const query = { status: "PENDING" };
+    if (Array.isArray(symbols) && symbols.length > 0) {
+      query.symbol = { $in: symbols.map((s) => String(s || "").trim().toUpperCase().replace(/^NSE:/, "")) };
+    }
+    return await mongoDb.collection("predictions").find(query).toArray();
+  } catch (e) {
+    console.error("Mongo getPendingPredictions error:", e.message);
+    return [];
+  }
+}
+
+export async function markPredictionVerified(symbol, baseDate, updateObj) {
+  if (!isMongoConnected || !mongoDb || !updateObj) return false;
+  try {
+    await mongoDb.collection("predictions").updateOne(
+      { symbol, baseDate },
+      { $set: updateObj }
+    );
+    return true;
+  } catch (e) {
+    console.error("Mongo markPredictionVerified error:", e.message);
+    return false;
+  }
+}
+
 export default {
   MIN_MARKET_CAP_CR,
   MIN_MARKET_CAP_INR,
@@ -606,4 +679,8 @@ export default {
   saveStockAnalyticsList,
   getStockAnalytics,
   logHighConvictionSignals,
+  savePredictions,
+  getPredictionsBySymbols,
+  getPendingPredictions,
+  markPredictionVerified,
 };
