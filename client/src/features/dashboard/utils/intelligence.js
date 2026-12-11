@@ -74,8 +74,11 @@ export function getSparklineData(stock, period = '30D') {
  * Period-aware opportunity discovery (returns 0–5 quality candidates, never raw top gainers)
  */
 /**
- * Selects top conviction-driven Opportunities based purely on our multi-factor
- * Conviction Engine (0–10), pace alignment, and historical setup win-rate.
+ * Selects & ranks Opportunities by Entry Quality First:
+ * 1. Status (READY TO ENTER > WAIT FOR ENTRY > AVOID FOR NOW)
+ * 2. Entry Quality Score (pullback/retest/consolidation quality, non-overextended)
+ * 3. Realistic Risk/Reward ratio
+ * 4. Multi-factor Conviction
  */
 export function selectOpportunities(stocks = []) {
   const scored = [];
@@ -83,44 +86,40 @@ export function selectOpportunities(stocks = []) {
   for (const s of stocks) {
     if (s.catalyst?.hasAdverseCatalyst) continue;
 
+    const ea = s.entryAnalysis || {};
     const setup = s.setup || {};
     const tp = s.tradePlan || {};
     const conviction = Number(s.conviction ?? s.confidence?.score ?? setup.score ?? 0);
-    if (conviction <= 6.0) continue;
+    const entryQualityScore = Number(ea.entryQualityScore ?? conviction);
+    const status = ea.status || (conviction >= 6.5 ? 'READY TO ENTER' : 'WAIT FOR ENTRY');
 
-    const calibratedWinRate = Number(tp.calibratedWinRate ?? 60);
-    const riskReward = Number(tp.riskReward ?? 1.5);
-    const targetPct = Number(tp.targetPct ?? setup.expectedMovePct ?? 4.5);
-    const estimatedDaysRange = tp.estimatedDaysRange || s.actionableOpportunity?.timeHorizon || '4 - 8 Days';
-    const isBreakout = Boolean(s._breakout || setup.type === 'breakout');
-    const isReversal = Boolean(s._reversal || setup.type === 'reversal');
+    // Keep constructive candidates (both READY TO ENTER and good-but-extended WAIT FOR ENTRY)
+    if (status === 'AVOID FOR NOW' && conviction < 5.5) continue;
+    if (conviction < 5.6 && entryQualityScore < 6.0) continue;
 
-    const setupLabel = isBreakout ? 'Breakout' : isReversal ? 'Dip Reversal' : 'Setup';
-    const paceLabel = s.paceLabel || null;
-    const headlineReason =
-      (Array.isArray(s.buyFactors) && s.buyFactors[0]) ||
-      s.actionableOpportunity?.headlineReason ||
-      setup.reasons?.[0] ||
-      s.name ||
-      s.symbol;
+    const riskReward = Number(ea.riskReward ?? tp.riskReward ?? 1.5);
+    const targetPct = Number(ea.rewardPct ?? tp.targetPct ?? setup.expectedMovePct ?? 4.5);
+    const estimatedDaysRange = ea.holdingPeriod || tp.estimatedDaysRange || '5 - 12 Days';
 
+    const statusWeight = status === 'READY TO ENTER' ? 10000 : status === 'WAIT FOR ENTRY' ? 5000 : 0;
     const rank =
-      conviction * 100 +
-      (conviction >= 7.0 ? 50 : 0) +
-      calibratedWinRate * 0.6 +
-      Math.min(riskReward, 4) * 5;
+      statusWeight +
+      entryQualityScore * 100 +
+      Math.min(riskReward, 4) * 40 +
+      conviction * 20;
 
     scored.push({
       stock: s,
       rank,
+      status,
+      entryStrategy: ea.entryStrategy || (s._breakout ? 'Breakout Entry' : 'Pullback Entry'),
+      entryQualityScore,
       conviction,
-      convictionTier: s.convictionTier || (conviction >= 7.0 ? 'High Conviction' : 'Watchlist'),
-      setupLabel,
-      paceLabel,
+      riskReward,
       targetPct,
       estimatedDaysRange,
-      calibratedWinRate,
-      headlineReason
+      entryAnalysis: ea,
+      paceLabel: s.paceLabel || null
     });
   }
 

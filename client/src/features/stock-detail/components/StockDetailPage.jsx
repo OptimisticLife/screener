@@ -168,7 +168,7 @@ export function StockDetailPage({ stock }) {
     seasonalTrend: 'Positive Seasonal Flow',
     quarterPattern: 'Steady Q3/Q4 Flow'
   };
-  const scoreNum = parseInt(confidence.scoreOutOf10 || confidence.score, 10) || 7;
+  const scoreNum = parseFloat(confidence.scoreOutOf10 || confidence.score) || 6.0;
   const events = details?.events || {};
 
   return (

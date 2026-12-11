@@ -238,6 +238,40 @@ export function computeConviction({
     paceScore +
     fundamentalScore;
 
+  // Support-vs-Resistance Entry Timing Gate (applies to ALL opportunity types)
+  const channelSpan = (snapshot.res20 || 0) - (snapshot.sup20 || 0);
+  const rangePos = channelSpan > 0 ? (price - snapshot.sup20) / channelSpan : 0.5;
+  const isRising =
+    (snapshot.last?.c || 0) >= (snapshot.prev?.c || 0) ||
+    snapshot.rsi14 > snapshot.prevRsi;
+
+  if (setupType === 'breakout') {
+    const extAboveRes = snapshot.res20 > 0 ? (price - snapshot.res20) / snapshot.res20 : 0;
+    if (extAboveRes > 0.045 || snapshot.relVol < 1.2) {
+      rawScore = Math.min(rawScore, 5.9);
+      riskFlags.push('Breakout already extended or low volume — wait for pullback to support');
+    }
+  } else {
+    // Swing / Reversal / Range setups should rise from support, NOT enter at resistance peak
+    if (rangePos <= 0.45 && isRising) {
+      rawScore += 0.4;
+      buyFactors.unshift(`Rising from 20D support zone (${Math.round(rangePos * 100)}% of range)`);
+    } else if (rangePos >= 0.70) {
+      rawScore = Math.min(rawScore, 5.8);
+      riskFlags.push(
+        `Near 20D resistance (${Math.round(rangePos * 100)}% of range) — swing already extended; wait for pullback`
+      );
+    }
+  }
+
+  // Long-Term Trend Gate: Conviction > 6.0 requires long-term structural strength
+  const hasLongTermTrend =
+    (!sma200 || price >= sma200 * 0.99) && snapshot.ret60d >= 0;
+  if (!hasLongTermTrend && rawScore > 5.9) {
+    rawScore = Math.min(rawScore, 5.9);
+    riskFlags.push('Capped at 5.9: Fails long-term trend filter (below 200-DMA or negative 60D return)');
+  }
+
   // Hard >7.0 Calibration Gates (targeting 8/10 reliability)
   let gateFailedReason = null;
   if (rawScore > HIGH_CONVICTION_GATES.capWhenGateFails) {

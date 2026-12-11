@@ -7,47 +7,48 @@ import React, { useMemo } from 'react';
  */
 export function ConfidenceRadialCard({ score = 7, confidence = {}, setup = {}, seasonality = {}, ind = {}, stock = {} }) {
   // Score percentage (0 to 100)
-  const scoreVal = typeof score === 'number' ? score : parseInt(score, 10) || 7;
+  const rawNum = typeof score === 'number' ? score : parseFloat(score);
+  const scoreVal = Number.isFinite(rawNum) ? rawNum : 6.0;
   const pct = scoreVal <= 10 ? scoreVal * 10 : Math.min(100, Math.max(0, scoreVal));
 
-  // Determine dynamic theme color based on confidence level
+  // Determine dynamic theme color: >6 Positive (Green), >5 Good/Warning (Amber), <=5 Bad (Red)
   const theme = useMemo(() => {
-    if (pct >= 75) {
+    if (pct > 60) {
       return {
         key: 'high',
-        label: 'High Conviction',
+        label: 'Positive Conviction',
         tier: confidence.confidenceTier || 'High Conviction',
-        primary: '#10B981',        // Emerald Green
-        primaryDark: '#059669',
-        glow: 'rgba(16, 185, 129, 0.45)',
-        lightBg: '#E8F7F0',
-        chipBg: '#D4F638',         // Vibrant Lime Pill
-        chipText: '#111827'
+        primary: '#2e7d5b',
+        primaryDark: '#236347',
+        glow: 'rgba(46, 125, 91, 0.35)',
+        lightBg: '#e8f7f0',
+        chipBg: '#e8f7f0',
+        chipText: '#2e7d5b'
       };
     }
-    if (pct >= 55) {
+    if (pct > 50) {
       return {
         key: 'stable',
-        label: 'Stable State',
-        tier: confidence.confidenceTier || 'Stable Flow',
-        primary: '#FF5E3A',        // Radiant Sunset Coral
-        primaryDark: '#E04826',
-        glow: 'rgba(255, 94, 58, 0.45)',
-        lightBg: '#FFF0EC',
-        chipBg: '#FFEBE6',
-        chipText: '#FF5E3A'
+        label: 'Moderate · Watch',
+        tier: confidence.confidenceTier || 'Watchlist',
+        primary: '#b4691e',
+        primaryDark: '#8f5215',
+        glow: 'rgba(180, 105, 30, 0.32)',
+        lightBg: '#fef6e6',
+        chipBg: '#fef6e6',
+        chipText: '#925314'
       };
     }
     return {
       key: 'caution',
-      label: 'Caution State',
-      tier: confidence.confidenceTier || 'Consolidation',
-      primary: '#EF4444',          // Crimson Red
-      primaryDark: '#DC2626',
-      glow: 'rgba(239, 68, 68, 0.45)',
-      lightBg: '#FDECEB',
-      chipBg: '#FDECEB',
-      chipText: '#E11D48'
+      label: 'Low Conviction',
+      tier: confidence.confidenceTier || 'Low Conviction',
+      primary: '#c44536',
+      primaryDark: '#9e3529',
+      glow: 'rgba(196, 69, 54, 0.35)',
+      lightBg: '#fdeceb',
+      chipBg: '#fdeceb',
+      chipText: '#c44536'
     };
   }, [pct, confidence.confidenceTier]);
 

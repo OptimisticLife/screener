@@ -451,6 +451,7 @@ export async function saveStockMetaList(stocks) {
       paceType: s.paceType || null,
       paceLabel: s.paceLabel || null,
       paceGuidance: s.paceGuidance || null,
+      entryAnalysis: s.entryAnalysis || null,
       tradePlan: s.tradePlan || null,
       buyFactors: Array.isArray(s.buyFactors) ? s.buyFactors : [],
       riskFlags: Array.isArray(s.riskFlags) ? s.riskFlags : [],

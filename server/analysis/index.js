@@ -8,6 +8,7 @@
 
 import { computeTechnicalSnapshot } from './factorLibrary.js';
 import { profileStockPace } from './paceProfiler.js';
+import { evaluateEntryQuality } from './entryQualityEngine.js';
 import {
   buildAdaptiveTradePlan,
   buildDaysAndBacktest,
@@ -74,6 +75,15 @@ export function analyzeStockDeep(stock, candles = [], options = {}) {
     backtest
   });
 
+  const entryAnalysis = evaluateEntryQuality({
+    stock,
+    snapshot,
+    paceProfile,
+    convictionResult,
+    backtest,
+    catalyst
+  });
+
   const summary = {
     conviction: convictionResult.conviction,
     convictionTier: convictionResult.convictionTier,
@@ -81,6 +91,7 @@ export function analyzeStockDeep(stock, candles = [], options = {}) {
     paceType: paceProfile.paceType,
     paceLabel: paceProfile.label,
     paceGuidance: paceProfile.guidance,
+    entryAnalysis,
     tradePlan: {
       ...tradePlan,
       estimatedDaysMin: backtest.estimatedDaysMin,
@@ -107,6 +118,7 @@ export function analyzeStockDeep(stock, candles = [], options = {}) {
     buyFactors: convictionResult.buyFactors,
     riskFlags: convictionResult.riskFlags,
     paceProfile,
+    entryAnalysis,
     tradePlan: summary.tradePlan,
     backtestSummary: {
       rawWinRate: backtest.rawWinRate,
