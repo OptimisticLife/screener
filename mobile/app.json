@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "BreezyTrade",
+    "slug": "breezytrade",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F7F5F0",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.breezytrade.app",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Use Face ID to quickly and securely unlock your BreezyTrade portfolio."
+      }
+    },
+    "android": {
+      "package": "com.breezytrade.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#F7F5F0",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-local-authentication"
+    ]
+  }
+}
