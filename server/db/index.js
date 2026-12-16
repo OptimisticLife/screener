@@ -342,7 +342,7 @@ export async function saveCompactCandles(symbol, candles) {
 
 // Prune compact candles for any symbols that do not meet criteria
 export async function pruneDisqualifiedCandles(allowedSymbols) {
-  if (!Array.isArray(allowedSymbols)) return;
+  if (!Array.isArray(allowedSymbols) || allowedSymbols.length < 50) return;
   const allowedSet = new Set(
     allowedSymbols.map((s) => s.toUpperCase().replace(/\.NS$/, "")),
   );
@@ -476,13 +476,16 @@ export async function saveStockMetaList(stocks) {
     };
   });
 
+  if (minimalList.length < 50) {
+    console.warn(`⚠️ Skipping destructive stock save: only ${minimalList.length} qualified stocks (< 50).`);
+    return minimalList;
+  }
+
   if (isMongoConnected && mongoDb) {
     try {
       const col = mongoDb.collection("stocks");
       await col.deleteMany({});
-      if (minimalList.length > 0) {
-        await col.insertMany(minimalList);
-      }
+      await col.insertMany(minimalList);
     } catch (e) {
       console.error("Mongo saveStockMetaList error:", e.message);
     }
