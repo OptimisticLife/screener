@@ -274,7 +274,8 @@ export async function verifyRegistration(req, res) {
     const token = signAuthToken(newUser);
     setAuthCookie(res, token);
 
-    res.status(201).json({ user: sanitizeUser(newUser) });
+    const includeToken = req.headers['x-client-platform'] === 'mobile';
+    res.status(201).json({ user: sanitizeUser(newUser), ...(includeToken ? { token } : {}) });
   } catch (err) {
     console.error('Verify registration error:', err.message);
     res.status(500).json({ error: 'Verification failed.' });
@@ -353,7 +354,8 @@ export async function login(req, res) {
     const token = signAuthToken(user);
     setAuthCookie(res, token);
 
-    res.json({ user: sanitizeUser(user) });
+    const includeToken = req.headers['x-client-platform'] === 'mobile';
+    res.json({ user: sanitizeUser(user), ...(includeToken ? { token } : {}) });
   } catch (err) {
     console.error('Login error:', err.message);
     res.status(500).json({ error: 'Sign in failed.' });
@@ -419,7 +421,8 @@ export async function googleLogin(req, res) {
     const token = signAuthToken(user);
     setAuthCookie(res, token);
 
-    res.json({ user: sanitizeUser(user) });
+    const includeToken = req.headers['x-client-platform'] === 'mobile';
+    res.json({ user: sanitizeUser(user), ...(includeToken ? { token } : {}) });
   } catch (err) {
     console.error('Google login error:', err.message);
     res.status(401).json({ error: 'Google authentication failed.' });
