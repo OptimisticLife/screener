@@ -88,7 +88,7 @@ export function MarketOverview({ selectedIndex, onSelectIndex }) {
             </div>
           ) : (
             <div className="mt-2 text-sm text-ink-secondary">
-              Live index feed temporarily unavailable
+              Live index feed temporarily paused
             </div>
           )}
         </div>
@@ -164,7 +164,7 @@ export function MarketOverview({ selectedIndex, onSelectIndex }) {
             </ResponsiveContainer>
           ) : (
             <div className="flex h-full items-center justify-center rounded-2xl bg-subtle/50 text-xs text-ink-secondary">
-              Index chart points unavailable for this interval
+              Chart points not yet available for this interval
             </div>
           )}
         </div>

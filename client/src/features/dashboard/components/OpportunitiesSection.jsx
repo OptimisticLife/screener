@@ -27,15 +27,15 @@ export function OpportunitiesSection({ stocks = [], onSelectStock }) {
 
   return (
     <Card className="h-full flex flex-col overflow-hidden">
-      <CardHeader className="flex-col gap-3 border-b border-[rgba(24,17,16,0.05)] pb-4">
-        <div className="flex w-full flex-wrap items-center justify-between gap-2">
-          <div>
+      <CardHeader className="flex-col gap-3.5 border-b border-[rgba(24,17,16,0.05)] pb-4">
+        <div className="flex w-full items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
             <CardTitle>Opportunities</CardTitle>
-            <p className="mt-1 text-[13px] font-normal text-ink-secondary">
+            <p className="mt-1 text-[13px] leading-snug font-normal text-ink-secondary">
               Entry quality first · Support pullbacks, confirmed breakouts &amp; R:R
             </p>
           </div>
-          <Badge tone={readyCount > 0 ? 'bull' : 'accent'}>
+          <Badge tone={readyCount > 0 ? 'bull' : 'accent'} className="shrink-0">
             {readyCount > 0 ? `${readyCount} Ready Now` : 'Wait for Pullbacks'}
           </Badge>
         </div>
@@ -96,21 +96,79 @@ export function OpportunitiesSection({ stocks = [], onSelectStock }) {
                     .replace(/\s*-\s*/g, '–');
 
                   return (
-                    <div key={stock.symbol} className="py-3">
-                      <div className="flex items-center justify-between gap-2.5">
+                    <div key={stock.symbol} className="py-3.5">
+                      {/* Mobile 2-line layout */}
+                      <div className="sm:hidden">
+                        <div className="flex items-center justify-between gap-3">
+                          <button
+                            type="button"
+                            onClick={() => onSelectStock(stock)}
+                            className="flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer group"
+                          >
+                            <StockLogo symbol={stock.symbol} />
+                            <div className="min-w-0 flex-1">
+                              <div className="text-[14.5px] font-normal text-ink group-hover:text-accent transition-colors leading-tight">
+                                {stock.symbol}
+                              </div>
+                              <div className="mt-0.5 truncate text-[12px] font-light text-ink-secondary">
+                                {stock.name || entryAnalysis?.whyEnterOrWait}
+                              </div>
+                            </div>
+                          </button>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="ds-num text-[14px] font-normal text-ink">
+                                ₹{fmtPrice(price)}
+                              </span>
+                              <span className="ds-num rounded-full bg-subtle px-1.5 py-0.5 text-[10.5px] text-ink">
+                                EQ {entryQualityScore.toFixed(1)}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setExpandedSym(isExpanded ? null : stock.symbol)}
+                              aria-label="Toggle entry plan details"
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-ink-muted hover:bg-subtle/60 hover:text-ink cursor-pointer"
+                            >
+                              {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="mt-2.5 flex items-center justify-between gap-3 pl-[44px]">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <Badge tone={badgeCfg.tone} className="shrink-0">{badgeCfg.label}</Badge>
+                            {entryAnalysis?.isOverextended && (
+                              <span
+                                className="inline-flex items-center gap-0.5 text-[10.5px] text-warn shrink-0"
+                                title={entryAnalysis.overextensionFlags?.join(', ')}
+                              >
+                                <AlertTriangle className="h-3 w-3" />
+                              </span>
+                            )}
+                          </div>
+                          <span className="ds-num text-[12px] text-bull shrink-0">
+                            +{fmt(targetPct, 1)}% ({daysClean})
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Desktop horizontal layout */}
+                      <div className="hidden sm:flex items-start justify-between gap-3">
                         <button
                           type="button"
                           onClick={() => onSelectStock(stock)}
-                          className="flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer group"
+                          className="flex min-w-0 flex-1 items-start gap-2.5 text-left cursor-pointer group"
                         >
                           <StockLogo symbol={stock.symbol} />
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-[14.5px] font-normal text-ink group-hover:text-accent transition-colors">
+                              <span className="text-[14.5px] font-normal text-ink group-hover:text-accent transition-colors leading-tight">
                                 {stock.symbol}
                               </span>
                               <Badge tone={badgeCfg.tone}>{badgeCfg.label}</Badge>
-                              <span className="hidden sm:inline-block rounded-full bg-subtle/80 px-2 py-0.5 text-[10.5px] text-ink-secondary">
+                              <span className="inline-block rounded-full bg-subtle/80 px-2 py-0.5 text-[10.5px] text-ink-secondary">
                                 {entryStrategy}
                               </span>
                               {entryAnalysis?.isOverextended && (
@@ -123,13 +181,13 @@ export function OpportunitiesSection({ stocks = [], onSelectStock }) {
                                 </span>
                               )}
                             </div>
-                            <div className="mt-0.5 truncate text-[12px] font-light text-ink-secondary">
-                              {entryAnalysis?.whyEnterOrWait || stock.name}
+                            <div className="mt-1 truncate text-[12px] font-light text-ink-secondary">
+                              {stock.name || entryAnalysis?.whyEnterOrWait}
                             </div>
                           </div>
                         </button>
 
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <div className="text-right">
                             <div className="flex items-center justify-end gap-1.5">
                               <span className="ds-num text-[14.5px] font-normal text-ink">
@@ -139,8 +197,8 @@ export function OpportunitiesSection({ stocks = [], onSelectStock }) {
                                 EQ {entryQualityScore.toFixed(1)}
                               </span>
                             </div>
-                            <div className="ds-num mt-0.5 text-[11.5px] text-bull">
-                              1:{riskReward} R:R · +{fmt(targetPct, 1)}% ({daysClean})
+                            <div className="ds-num mt-1 text-[11.5px] text-bull">
+                              +{fmt(targetPct, 1)}% ({daysClean})
                             </div>
                           </div>
 

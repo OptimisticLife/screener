@@ -37,7 +37,7 @@ export function SectorPerformance({ stocks = [], onSelectStock }) {
         <CardContent className="pt-4">
           {sectors.length === 0 ? (
             <div className="my-4 rounded-2xl bg-subtle/50 px-6 py-10 text-center text-[13px] text-ink-secondary">
-              Sector data unavailable.
+              Sector breakdown awaiting sync.
             </div>
           ) : (
             <div className="space-y-3">

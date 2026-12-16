@@ -33,7 +33,7 @@ export function PortfolioHeader({
 
         <Button variant="primary" size="sm" onClick={onToggleImport} className="h-9">
           <Upload className="h-3.5 w-3.5" />
-          <span>Import CSV</span>
+          <span>Import</span>
         </Button>
       </div>
     </header>

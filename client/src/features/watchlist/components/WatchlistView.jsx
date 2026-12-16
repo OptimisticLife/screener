@@ -470,15 +470,15 @@ export function WatchlistView() {
             onRemoveFromList={handleRemoveFromActiveList}
           />
 
-          {/* SECTION 03: Watchlist Intelligence */}
-          <WatchlistIntelligence
-            observations={observations}
+          {/* SECTION 03: Next-Day Outlook (immediately after Watchlist) */}
+          <WatchlistPredictions
+            stocks={savedStocks}
             onSelectStock={openStockDetail}
           />
 
-          {/* SECTION 04: Next-Day Stock Predictions & Self-Scoring */}
-          <WatchlistPredictions
-            stocks={savedStocks}
+          {/* SECTION 04: Watchlist Intelligence */}
+          <WatchlistIntelligence
+            observations={observations}
             onSelectStock={openStockDetail}
           />
 

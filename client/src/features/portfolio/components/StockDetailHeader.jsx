@@ -34,8 +34,8 @@ export function StockDetailHeader({ holding, canOpenFullPage, onBack, onOpenFull
         </div>
       </div>
 
-      <div className="flex items-center gap-4 ml-auto">
-        <div className="text-right">
+      <div className="flex w-full sm:w-auto items-center justify-between sm:justify-end gap-4 border-t border-[#ECEAE5] pt-3 sm:border-0 sm:pt-0 sm:ml-auto">
+        <div className="sm:text-right">
           <div className="ds-num text-[20px] font-normal text-ink">₹{fmtPrice(holding.currentPrice)}</div>
           <div className={`ds-num text-[12px] ${isDayPos ? 'text-bull' : 'text-bear'}`}>
             {isDayPos ? '+' : ''}{fmt(holding.dayChangePct, 2)}% today

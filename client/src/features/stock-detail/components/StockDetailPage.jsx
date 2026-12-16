@@ -215,39 +215,41 @@ export function StockDetailPage({ stock }) {
       <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <Card className="h-full">
-            <CardHeader className="border-b border-[rgba(24,17,16,0.05)] pb-4">
-              <div>
-                <CardTitle>Technical Trend & Setup</CardTitle>
-                <p className="mt-1 text-[13px] text-ink-secondary">
-                  Swing parameters, momentum state, and upcoming corporate dates
+            <CardHeader className="flex-row items-start justify-between gap-3 border-b border-[rgba(24,17,16,0.05)] pb-4">
+              <div className="min-w-0">
+                <CardTitle>Technical Trend &amp; Setup</CardTitle>
+                <p className="mt-1 text-[13px] text-ink-secondary leading-snug">
+                  Swing parameters, momentum state &amp; corporate dates
                 </p>
               </div>
-              <Badge tone={setup.type === 'breakout' ? 'bull' : setup.type === 'reversal' ? 'accent' : 'neutral'}>
+              <Badge tone={setup.type === 'breakout' ? 'bull' : setup.type === 'reversal' ? 'accent' : 'neutral'} className="shrink-0">
                 {setup.type === 'breakout' ? 'Breakout' : setup.type === 'reversal' ? 'Dip Reversal' : 'Consolidation'}
               </Badge>
             </CardHeader>
 
             <CardContent className="pt-5 space-y-6">
               {/* Group A — Trade Setup Levels */}
-              <div>
-                <div className="mb-3 text-[11px] uppercase tracking-[0.06em] text-ink-muted">
+              <div className="space-y-4">
+                <div className="text-[11px] uppercase tracking-[0.06em] text-ink-muted">
                   Trade Setup Levels
                 </div>
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                   <div>
                     <div className="text-xs text-ink-secondary">Stop Loss</div>
-                    <div className="ds-num mt-1 text-[18px] text-bear">₹{fmtPrice(stopLossPrice)}</div>
-                    <div className="ds-num text-xs text-bear/80">-{stopPct}%</div>
+                    <div className="ds-num mt-1 text-[17px] sm:text-[18px] text-bear">₹{fmtPrice(stopLossPrice)}</div>
+                    <div className="ds-num mt-0.5 text-xs text-bear/80">-{stopPct}%</div>
                   </div>
-                  <div>
+                  <div className="text-right sm:text-left">
                     <div className="text-xs text-ink-secondary">Target</div>
-                    <div className="ds-num mt-1 text-[18px] text-bull">₹{fmtPrice(targetPrice)}</div>
-                    <div className="ds-num text-xs text-bull/80">+{targetPct}%</div>
+                    <div className="ds-num mt-1 text-[17px] sm:text-[18px] text-bull">₹{fmtPrice(targetPrice)}</div>
+                    <div className="ds-num mt-0.5 text-xs text-bull/80">+{targetPct}%</div>
                   </div>
-                  <div className="text-right">
+                  <div className="col-span-2 flex items-center justify-between border-t border-[rgba(24,17,16,0.05)] pt-3 sm:col-span-1 sm:block sm:border-t-0 sm:pt-0 sm:text-right">
                     <div className="text-xs text-ink-secondary">Risk : Reward</div>
-                    <div className="ds-num mt-1 text-[18px] text-ink">1 : {rr}</div>
-                    <div className="ds-num text-xs text-ink-muted">Entry ₹{fmtPrice(price)}</div>
+                    <div className="text-right">
+                      <div className="ds-num sm:mt-1 text-[17px] sm:text-[18px] text-ink">1 : {rr}</div>
+                      <div className="ds-num mt-0.5 text-xs text-ink-muted">Entry ₹{fmtPrice(price)}</div>
+                    </div>
                   </div>
                 </div>
 
@@ -279,12 +281,12 @@ export function StockDetailPage({ stock }) {
               </div>
 
               {/* Group B — Market Context */}
-              <div className="border-t border-[rgba(24,17,16,0.06)] pt-5">
-                <div className="mb-3 text-[11px] uppercase tracking-[0.06em] text-ink-muted">
+              <div className="border-t border-[rgba(24,17,16,0.06)] pt-5 space-y-3.5">
+                <div className="text-[11px] uppercase tracking-[0.06em] text-ink-muted">
                   Market Context
                 </div>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <div>
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                  <div className="col-span-2 sm:col-span-1">
                     <div className="text-xs text-ink-secondary">Weekly RSI (14)</div>
                     <div className="ds-num mt-1 flex items-center gap-2 text-[15px] text-ink">
                       <span
@@ -303,7 +305,7 @@ export function StockDetailPage({ stock }) {
                       {events.targetMeanPrice ? `₹${fmtPrice(events.targetMeanPrice)}` : '—'}
                     </div>
                   </div>
-                  <div>
+                  <div className="text-right sm:text-left">
                     <div className="text-xs text-ink-secondary">Next Earnings</div>
                     <div className="ds-num mt-1 text-[15px] text-ink">
                       {events.earningsDate || '—'}
@@ -327,19 +329,19 @@ export function StockDetailPage({ stock }) {
       {/* 3B. Pace Profile, Est. Days to Exit & Historical Past Picks */}
       {(paceProfile || pastPicks.length > 0) && (
         <Card>
-          <CardHeader className="border-b border-[rgba(24,17,16,0.05)] pb-4">
-            <div>
+          <CardHeader className="flex-row items-start justify-between gap-3 border-b border-[rgba(24,17,16,0.05)] pb-4">
+            <div className="min-w-0 flex-1">
               <CardTitle>Pace Rhythm & Historical Time-to-Exit</CardTitle>
-              <p className="mt-1 text-[13px] text-ink-secondary">
+              <p className="mt-1 text-[13px] leading-snug text-ink-secondary">
                 {paceProfile?.guidance || 'Historical simulation of similar entry setups over the past 250 trading days'}
               </p>
             </div>
             {paceProfile?.label && (
-              <Badge tone="accent">{paceProfile.label}</Badge>
+              <Badge tone="accent" className="shrink-0">{paceProfile.label}</Badge>
             )}
           </CardHeader>
-          <CardContent className="pt-5 space-y-5">
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <CardContent className="pt-5 space-y-6">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4 sm:gap-4">
               <div>
                 <div className="text-xs text-ink-secondary">Est. Days to Exit</div>
                 <div className="ds-num mt-1 text-[17px] text-ink">
@@ -380,10 +382,32 @@ export function StockDetailPage({ stock }) {
 
             {pastPicks.length > 0 && (
               <div>
-                <div className="mb-2.5 text-[11px] uppercase tracking-[0.06em] text-ink-muted">
+                <div className="mb-3 text-[11px] uppercase tracking-[0.06em] text-ink-muted">
                   Past Similar Picks (250D Backtest)
                 </div>
-                <div className="overflow-x-auto">
+
+                {/* Mobile compact 2-line list */}
+                <div className="divide-y divide-[rgba(24,17,16,0.05)] sm:hidden">
+                  {pastPicks.slice(0, 6).map((p, idx) => (
+                    <div key={`${p.entryDate}-${idx}`} className="py-3 first:pt-0 last:pb-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="ds-num text-[13px] text-ink">
+                          {p.entryDate} <span className="text-ink-muted">· {p.daysTaken}d</span>
+                        </div>
+                        <Badge tone={p.outcome === 'WIN' ? 'bull' : p.outcome === 'LOSS' ? 'bear' : 'neutral'} className="shrink-0">
+                          {p.outcome} ({p.returnPct >= 0 ? '+' : ''}{p.returnPct}%)
+                        </Badge>
+                      </div>
+                      <div className="ds-num mt-1.5 flex items-center gap-4 text-[12px] text-ink-secondary">
+                        <span>Entry <span className="text-ink">₹{fmtPrice(p.entryPrice)}</span></span>
+                        <span>Target <span className="text-ink">₹{fmtPrice(p.targetPrice)}</span></span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop 5-column table */}
+                <div className="hidden overflow-x-auto sm:block">
                   <table className="w-full text-left text-[12.5px]">
                     <thead>
                       <tr className="border-b border-[rgba(24,17,16,0.06)] text-ink-muted">

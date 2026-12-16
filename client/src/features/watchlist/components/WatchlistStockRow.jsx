@@ -117,16 +117,16 @@ export function WatchlistStockRow({
       </div>
 
       {/* Mobile Compact Row */}
-      <div className="relative md:hidden px-4 py-3.5 flex items-center justify-between gap-2.5">
+      <div className="relative md:hidden px-5 py-4 flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => onSelectStock(stock)}
-          className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+          className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
         >
           <StockLogo symbol={stock.symbol} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="ds-num text-[14px] font-normal text-ink truncate">
+              <span className="ds-num text-[14.5px] font-normal text-ink truncate">
                 {stock.symbol}
               </span>
               <span
@@ -135,14 +135,16 @@ export function WatchlistStockRow({
                 aria-label={dotTitle}
               />
             </div>
-            <div className="mt-0.5 text-[11.5px] font-normal text-ink-secondary truncate">
+            <div className="mt-0.5 text-[12px] font-normal text-ink-secondary truncate">
               {stock.name || stock.symbol}
             </div>
           </div>
         </button>
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          <StockSparkline data={sparkData} positive={isPos} width={44} height={22} />
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="hidden sm:block">
+            <StockSparkline data={sparkData} positive={isPos} width={48} height={22} />
+          </div>
 
           <div className="text-right ds-num">
             <div className="text-[13.5px] font-normal text-ink">₹{fmtPrice(price)}</div>

@@ -83,7 +83,7 @@ export function App() {
                   <div className="flex-1">
                     <MainContent />
                   </div>
-                  <footer className="mt-auto pt-10 pb-2 border-t border-[rgba(24,17,16,0.06)] flex items-center justify-between text-[11px] font-normal tracking-wide text-ink-muted/75 select-none pointer-events-none">
+                  <footer className="mt-10 sm:mt-12 pt-5 pb-3 border-t border-[rgba(24,17,16,0.06)] flex items-center justify-between text-[11px] font-normal tracking-wide text-ink-muted/75 select-none pointer-events-none">
                     <span>BreezyTrade</span>
                     <span>Nifty 500 Market Intelligence</span>
                   </footer>

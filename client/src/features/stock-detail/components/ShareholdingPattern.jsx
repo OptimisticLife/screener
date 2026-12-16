@@ -35,7 +35,7 @@ export function ShareholdingPattern({ shareholding, loading = false }) {
           <Skeleton height={130} />
         ) : !hasData ? (
           <div className="rounded-2xl bg-subtle/50 px-6 py-10 text-center text-[13px] text-ink-secondary">
-            Shareholding breakdown unavailable for this symbol.
+            Shareholding breakdown not yet reported for this symbol.
           </div>
         ) : (
           <div className="space-y-5">

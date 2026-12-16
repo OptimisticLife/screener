@@ -47,8 +47,8 @@ export function readSquareAvatarFile(file) {
   });
 }
 
-const INPUT_PILL_CLS =
-  'w-full h-11 rounded-full border border-[rgba(24,17,16,0.08)] bg-[#f6f3ee]/90 px-4 text-[13px] font-normal text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent/60 focus:bg-surface transition-colors';
+const INPUT_CLS =
+  'w-full h-12 rounded-xl border border-[rgba(24,17,16,0.10)] bg-surface px-4 text-[14px] font-normal text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/10 transition-colors';
 
 export function AuthModal() {
   const {
@@ -185,141 +185,161 @@ export function AuthModal() {
 
   const heading =
     mode === 'verify'
-      ? 'Verify Email'
+      ? 'Check your email'
       : mode === 'register'
-      ? 'Create an account'
-      : 'Welcome Back';
-
-  const subtitle =
-    mode === 'verify'
-      ? `Enter the 6-digit code sent to ${email}`
-      : mode === 'register'
-      ? 'Join BreezyTrade to build your personal watchlist'
-      : 'Sign in to access your BreezyTrade workspace';
+      ? 'Create your account'
+      : 'Welcome back';
 
   return (
     <DialogPrimitive.Root open={authModalOpen} onOpenChange={setAuthModalOpen}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[rgba(24,17,16,0.44)] backdrop-blur-[3px]" />
-        <DialogPrimitive.Content
-          className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-28px)] max-w-[410px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[28px] border border-[rgba(24,17,16,0.08)] bg-surface shadow-[0_24px_64px_rgba(24,17,16,0.20)] outline-none max-h-[92vh] overflow-y-auto"
-        >
-          {/* Top Logo-Patterned Terracotta Header (Mobile + Desktop) */}
-          <div className="relative overflow-hidden bg-gradient-to-br from-[#b45d42] via-[#8f4a32] to-[#5e2d1d] px-6 pt-7 pb-11 text-[#faf6f0]">
-            {/* Repeating BreezyTrade Logo Pattern */}
-            <svg
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.11]"
-            >
-              <defs>
-                <pattern
-                  id="breezy-logo-pattern"
-                  width="54"
-                  height="54"
-                  patternUnits="userSpaceOnUse"
-                  patternTransform="rotate(-14)"
-                >
-                  <path
-                    d="M11 27C16 17 25.4 10.4 39.4 9C37.8 18.4 32.2 25.2 22.2 27H11Z"
-                    fill="#faf6f0"
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-canvas" />
+        <DialogPrimitive.Content className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-canvas px-4 py-8 overflow-y-auto outline-none">
+          <DialogPrimitive.Close
+            aria-label="Close"
+            className="fixed right-5 top-5 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(24,17,16,0.08)] bg-surface text-ink-secondary hover:text-ink transition-colors cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </DialogPrimitive.Close>
+
+          <div className="w-full max-w-[440px] rounded-[28px] border border-[rgba(24,17,16,0.08)] bg-surface p-8 sm:p-11 shadow-[0_12px_40px_rgba(24,17,16,0.05)]">
+            {/* Centered Brand Icon / Avatar Tile */}
+            <div className="flex flex-col items-center text-center">
+              {mode === 'register' ? (
+                <label className="group relative flex h-14 w-14 items-center justify-center rounded-2xl border border-[rgba(24,17,16,0.08)] bg-[#F7F5F0] cursor-pointer hover:border-accent/40 transition-colors">
+                  {avatar ? (
+                    <img
+                      src={avatar}
+                      alt="Avatar preview"
+                      className="h-full w-full rounded-2xl object-cover"
+                    />
+                  ) : (
+                    <span className="text-[15px] font-normal text-accent">
+                      {displayName ? getInitials(displayName) : <BrandLogo size={24} className="text-accent" />}
+                    </span>
+                  )}
+                  <span className="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-[rgba(24,17,16,0.10)] bg-surface text-ink-secondary shadow-xs group-hover:text-accent">
+                    <Upload className="h-3 w-3" />
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleAvatarChange}
+                    className="hidden"
                   />
-                  <path
-                    d="M10 35C16.6 30.6 23.8 29.6 34 30.4C30.2 36.2 23.4 39.2 13.4 39L10 35Z"
-                    fill="#faf6f0"
-                    opacity="0.55"
-                  />
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill="url(#breezy-logo-pattern)" />
-            </svg>
+                </label>
+              ) : (
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[rgba(24,17,16,0.08)] bg-[#F7F5F0] shadow-2xs">
+                  <BrandLogo size={24} className="text-accent" />
+                </div>
+              )}
 
-            {/* Decorative Organic Brand Wing Accents */}
-            <div className="pointer-events-none absolute -left-10 -bottom-8 h-36 w-36 rounded-full bg-[#e3b764]/30 blur-[1px]" />
-            <div className="pointer-events-none absolute -right-8 -bottom-10 h-32 w-32 rounded-full bg-[#5ab089]/25 blur-[1px]" />
-
-            <DialogPrimitive.Close
-              aria-label="Close"
-              className="absolute right-4 top-4 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-[#faf6f0] hover:bg-white/25 transition-colors cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </DialogPrimitive.Close>
-
-            <div className="relative z-10 flex flex-col items-center text-center">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/12 px-3 py-1 backdrop-blur-[2px]">
-                <BrandLogo size={16} className="text-[#faf6f0]" />
-                <span className="text-[11.5px] font-normal tracking-wide text-[#faf6f0]">
-                  BreezyTrade
-                </span>
-              </div>
-
-              <DialogPrimitive.Title className="mt-3.5 text-[24px] font-normal leading-tight tracking-[-0.02em] text-[#faf6f0]">
+              <DialogPrimitive.Title className="mt-6 text-[23px] font-normal leading-tight tracking-[-0.02em] text-ink">
                 {heading}
               </DialogPrimitive.Title>
-              <p className="mt-1 text-[12px] font-normal text-[#faf6f0]/80">
-                {subtitle}
+
+              <p className="mt-2 text-[13.5px] font-normal text-ink-secondary">
+                {mode === 'login' && (
+                  <>
+                    First time here?{' '}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('register');
+                        setError('');
+                        setInfo('');
+                      }}
+                      className="text-ink hover:text-accent underline underline-offset-2 cursor-pointer"
+                    >
+                      Sign up for free
+                    </button>
+                  </>
+                )}
+                {mode === 'register' && (
+                  <>
+                    Already have an account?{' '}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('login');
+                        setError('');
+                        setInfo('');
+                      }}
+                      className="text-ink hover:text-accent underline underline-offset-2 cursor-pointer"
+                    >
+                      Sign in
+                    </button>
+                  </>
+                )}
+                {mode === 'verify' && (
+                  <>
+                    Enter the 6-digit code sent to <span className="text-ink">{email}</span>
+                  </>
+                )}
               </p>
             </div>
-          </div>
 
-          {/* Overlapping Rounded Form Sheet */}
-          <div className="relative z-10 -mt-5 rounded-t-[26px] bg-surface px-6 pt-6 pb-6 sm:px-7">
-            {error && (
-              <div className="mb-3.5 rounded-2xl border border-[#c44536]/25 bg-[#fdf5f5] px-3.5 py-2.5 text-[12.5px] text-bear">
-                {error}
-              </div>
-            )}
-
-            {info && (
-              <div className="mb-3.5 rounded-2xl border border-[#2e7d5b]/25 bg-[#f4f9f6] px-3.5 py-2.5 text-[12.5px] text-bull">
-                {info}
-              </div>
-            )}
-
-            {mode === 'login' && (
-              <form onSubmit={handleLoginSubmit} className="space-y-3">
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email (Google or Outlook)"
-                  autoComplete="email"
-                  className={INPUT_PILL_CLS}
-                />
-
-                {/* Password + Eye toggle inside ONE pill */}
-                <div className="relative">
-                  <input
-                    type={showPwd ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Password"
-                    autoComplete="current-password"
-                    className={`${INPUT_PILL_CLS} pr-11`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPwd((v) => !v)}
-                    aria-label={showPwd ? 'Hide password' : 'Show password'}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-secondary hover:bg-[rgba(24,17,16,0.06)] hover:text-ink transition-colors cursor-pointer"
-                  >
-                    {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
+            <div className="mt-8">
+              {error && (
+                <div className="mb-5 rounded-xl border border-[#c44536]/25 bg-[#fdf5f5] px-4 py-3 text-[13px] text-bear">
+                  {error}
                 </div>
+              )}
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="mt-1 w-full h-11 rounded-full bg-accent text-white text-[13.5px] font-normal shadow-[0_6px_18px_rgba(143,74,50,0.22)] hover:bg-accent-hover transition-colors disabled:opacity-50 cursor-pointer"
-                >
-                  {submitting ? 'Signing in...' : 'Sign In'}
-                </button>
+              {info && (
+                <div className="mb-5 rounded-xl border border-[#2e7d5b]/25 bg-[#f4f9f6] px-4 py-3 text-[13px] text-bull">
+                  {info}
+                </div>
+              )}
 
-                <p className="pt-1 text-center text-[11.5px] italic text-ink-muted">
-                  &ldquo;Patience and discipline beat market noise.&rdquo;
-                </p>
+              {mode === 'login' && (
+                <form onSubmit={handleLoginSubmit} className="space-y-4">
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Your email (Google or Outlook)"
+                    autoComplete="email"
+                    className={INPUT_CLS}
+                  />
 
-                <p className="pt-1 text-center text-[12.5px] text-ink-secondary">
-                  New here?{' '}
+                  {/* Password + Eye toggle inside ONE input */}
+                  <div className="relative">
+                    <input
+                      type={showPwd ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Your password"
+                      autoComplete="current-password"
+                      className={`${INPUT_CLS} pr-12`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPwd((v) => !v)}
+                      aria-label={showPwd ? 'Hide password' : 'Show password'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-[#F7F5F0] hover:text-ink transition-colors cursor-pointer"
+                    >
+                      {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="mt-2 w-full h-12 rounded-xl bg-accent text-white text-[14px] font-normal hover:bg-accent-hover transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    {submitting ? 'Signing in...' : 'Sign in'}
+                  </button>
+
+                  <div className="relative py-3">
+                    <div className="absolute inset-0 flex items-center">
+                      <div className="w-full border-t border-[rgba(24,17,16,0.07)]" />
+                    </div>
+                    <div className="relative flex justify-center text-[11.5px] text-ink-muted">
+                      <span className="bg-surface px-3">or</span>
+                    </div>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => {
@@ -327,176 +347,111 @@ export function AuthModal() {
                       setError('');
                       setInfo('');
                     }}
-                    className="text-ink underline underline-offset-2 hover:text-accent cursor-pointer"
+                    className="w-full h-12 rounded-xl border border-[rgba(24,17,16,0.12)] bg-surface text-[14px] font-normal text-ink hover:bg-[#F7F5F0] transition-colors cursor-pointer"
                   >
-                    Create an account
+                    Create a new account
                   </button>
-                </p>
-              </form>
-            )}
+                </form>
+              )}
 
-            {mode === 'register' && (
-              <form onSubmit={handleRegisterSubmit} className="space-y-3">
-                {/* Sleek Avatar Picker */}
-                <div className="flex items-center gap-3 rounded-2xl bg-[#f6f3ee]/80 px-3.5 py-2.5 border border-[rgba(24,17,16,0.06)]">
-                  {avatar ? (
-                    <div className="relative shrink-0">
-                      <img
-                        src={avatar}
-                        alt="Avatar preview"
-                        className="h-11 w-11 rounded-full object-cover border border-[rgba(24,17,16,0.10)]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setAvatar(null)}
-                        className="absolute -right-1 -top-1 h-4.5 w-4.5 rounded-full bg-surface border border-[rgba(24,17,16,0.12)] flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
-                        aria-label="Remove image"
-                      >
-                        <X className="h-2.5 w-2.5" />
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="h-11 w-11 rounded-full bg-accent-soft text-accent border border-[rgba(143,74,50,0.18)] flex items-center justify-center text-[13px] font-normal shrink-0">
-                      {getInitials(displayName || email)}
-                    </div>
-                  )}
+              {mode === 'register' && (
+                <form onSubmit={handleRegisterSubmit} className="space-y-4">
+                  <input
+                    type="text"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="Display name (min 2 chars)"
+                    className={INPUT_CLS}
+                  />
 
-                  <div className="flex-1 min-w-0">
-                    <label className="inline-flex items-center gap-1.5 text-[12px] text-ink hover:text-accent cursor-pointer">
-                      <Upload className="h-3.5 w-3.5 text-ink-secondary" />
-                      <span>Upload profile photo</span>
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        onChange={handleAvatarChange}
-                        className="hidden"
-                      />
-                    </label>
-                    <div className="text-[11px] text-ink-muted truncate">
-                      Auto-fitted · uses initials if skipped
-                    </div>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Your email (Google or Outlook)"
+                    autoComplete="email"
+                    className={INPUT_CLS}
+                  />
+
+                  {/* Password + Eye toggle inside ONE input */}
+                  <div className="relative">
+                    <input
+                      type={showPwd ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Password (min 8 chars)"
+                      autoComplete="new-password"
+                      className={`${INPUT_CLS} pr-12`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPwd((v) => !v)}
+                      aria-label={showPwd ? 'Hide password' : 'Show password'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-[#F7F5F0] hover:text-ink transition-colors cursor-pointer"
+                    >
+                      {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
                   </div>
-                </div>
 
-                <input
-                  type="text"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Display Name (min 2 chars)"
-                  className={INPUT_PILL_CLS}
-                />
-
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email (Google or Outlook only)"
-                  autoComplete="email"
-                  className={INPUT_PILL_CLS}
-                />
-
-                {/* Password + Eye toggle inside ONE pill */}
-                <div className="relative">
                   <input
                     type={showPwd ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Password (min 8, no name)"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirm password"
                     autoComplete="new-password"
-                    className={`${INPUT_PILL_CLS} pr-11`}
+                    className={INPUT_CLS}
                   />
+
                   <button
-                    type="button"
-                    onClick={() => setShowPwd((v) => !v)}
-                    aria-label={showPwd ? 'Hide password' : 'Show password'}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-secondary hover:bg-[rgba(24,17,16,0.06)] hover:text-ink transition-colors cursor-pointer"
+                    type="submit"
+                    disabled={submitting}
+                    className="mt-2 w-full h-12 rounded-xl bg-accent text-white text-[14px] font-normal hover:bg-accent-hover transition-colors disabled:opacity-50 cursor-pointer"
                   >
-                    {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {submitting ? 'Sending verification code...' : 'Continue'}
                   </button>
-                </div>
+                </form>
+              )}
 
-                <input
-                  type={showPwd ? 'text' : 'password'}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Confirm password"
-                  autoComplete="new-password"
-                  className={INPUT_PILL_CLS}
-                />
+              {mode === 'verify' && (
+                <form onSubmit={handleVerifySubmit} className="space-y-5">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="000000"
+                    autoFocus
+                    className="ds-num w-full h-13 rounded-xl border border-[rgba(24,17,16,0.12)] bg-[#F7F5F0] text-center text-[22px] tracking-[0.35em] text-ink focus:outline-none focus:border-accent"
+                  />
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="mt-1 w-full h-11 rounded-full bg-accent text-white text-[13.5px] font-normal shadow-[0_6px_18px_rgba(143,74,50,0.22)] hover:bg-accent-hover transition-colors disabled:opacity-50 cursor-pointer"
-                >
-                  {submitting ? 'Sending verification code...' : 'Create Account'}
-                </button>
-
-                <p className="pt-1 text-center text-[11.5px] text-ink-muted">
-                  Track conviction. Trade with clarity.
-                </p>
-
-                <p className="pt-0.5 text-center text-[12.5px] text-ink-secondary">
-                  Already have an account?{' '}
                   <button
-                    type="button"
-                    onClick={() => {
-                      setMode('login');
-                      setError('');
-                      setInfo('');
-                    }}
-                    className="text-ink underline underline-offset-2 hover:text-accent cursor-pointer"
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full h-12 rounded-xl bg-accent text-white text-[14px] font-normal hover:bg-accent-hover transition-colors disabled:opacity-50 cursor-pointer"
                   >
-                    Sign in
+                    {submitting ? 'Verifying...' : 'Verify & Complete Sign Up'}
                   </button>
-                </p>
-              </form>
-            )}
 
-            {mode === 'verify' && (
-              <form onSubmit={handleVerifySubmit} className="space-y-4">
-                <p className="text-[13px] text-ink-secondary text-center">
-                  Enter the 6-digit verification code sent to{' '}
-                  <span className="text-ink">{email}</span>.
-                </p>
-
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="000000"
-                  autoFocus
-                  className="ds-num w-full h-12 rounded-2xl border border-[rgba(24,17,16,0.12)] bg-[#f6f3ee]/85 text-center text-[22px] tracking-[0.35em] text-ink focus:outline-none focus:border-accent"
-                />
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full h-11 rounded-full bg-accent text-white text-[13.5px] font-normal shadow-[0_6px_18px_rgba(143,74,50,0.22)] hover:bg-accent-hover transition-colors disabled:opacity-50 cursor-pointer"
-                >
-                  {submitting ? 'Verifying...' : 'Verify & Complete Sign Up'}
-                </button>
-
-                <div className="flex items-center justify-between text-[12px]">
-                  <button
-                    type="button"
-                    onClick={() => setMode('register')}
-                    className="text-ink-secondary hover:text-ink cursor-pointer"
-                  >
-                    ← Back
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleResend}
-                    className="text-accent hover:underline cursor-pointer"
-                  >
-                    Resend code
-                  </button>
-                </div>
-              </form>
-            )}
+                  <div className="flex items-center justify-between text-[12.5px] pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setMode('register')}
+                      className="text-ink-secondary hover:text-ink cursor-pointer"
+                    >
+                      ← Back
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResend}
+                      className="text-accent hover:underline cursor-pointer"
+                    >
+                      Resend code
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

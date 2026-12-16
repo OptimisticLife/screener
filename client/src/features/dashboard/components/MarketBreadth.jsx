@@ -84,10 +84,10 @@ export function MarketBreadth({ stocks = [], indexLabel = 'NIFTY 500' }) {
             <div className="bg-bear/85 transition-all duration-500" style={{ width: `${breadth.decPct}%` }} title={`Declining: ${breadth.declining}`} />
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-3 sm:gap-4">
             <div>
               <div className="text-[11px] font-normal uppercase tracking-[0.04em] text-ink-muted">Advancing</div>
-              <div className="ds-num mt-1.5 text-[28px] font-light tracking-tight text-bull">
+              <div className="ds-num mt-1.5 text-[24px] sm:text-[28px] font-light tracking-tight text-bull">
                 {breadth.advancing}
               </div>
               <div className="ds-num mt-0.5 text-[13px] font-normal text-ink-secondary">{breadth.advPct}%</div>
@@ -95,7 +95,7 @@ export function MarketBreadth({ stocks = [], indexLabel = 'NIFTY 500' }) {
 
             <div>
               <div className="text-[11px] font-normal uppercase tracking-[0.04em] text-ink-muted">Declining</div>
-              <div className="ds-num mt-1.5 text-[28px] font-light tracking-tight text-bear">
+              <div className="ds-num mt-1.5 text-[24px] sm:text-[28px] font-light tracking-tight text-bear">
                 {breadth.declining}
               </div>
               <div className="ds-num mt-0.5 text-[13px] font-normal text-ink-secondary">{breadth.decPct}%</div>
@@ -103,7 +103,7 @@ export function MarketBreadth({ stocks = [], indexLabel = 'NIFTY 500' }) {
 
             <div>
               <div className="text-[11px] font-normal uppercase tracking-[0.04em] text-ink-muted">Unchanged</div>
-              <div className="ds-num mt-1.5 text-[28px] font-light tracking-tight text-ink">
+              <div className="ds-num mt-1.5 text-[24px] sm:text-[28px] font-light tracking-tight text-ink">
                 {breadth.unchanged}
               </div>
               <div className="ds-num mt-0.5 text-[13px] font-normal text-ink-secondary">{breadth.uncPct}%</div>

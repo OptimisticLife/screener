@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import db from '../db/index.js';
 import { fetchOneYearCandles, fetchStockDetails } from '../services/yahooService.js';
 import { fetchStockNews } from '../services/newsService.js';
@@ -23,6 +26,93 @@ const DEFAULT_HOLDINGS = [
 
 const DEFAULT_CASH_BALANCE = 65000;
 const HOLDING_DATA_TTL_MS = 15 * 60 * 1000;
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+let _symbolResolverCache = null;
+
+function normalizeCompanyName(s) {
+  return String(s || '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9 ]/g, ' ')
+    .replace(/\b(LIMITED|LTD|INDIA|FIN|SERV|TECH|MART|L)\b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function getSymbolResolver() {
+  if (_symbolResolverCache) return _symbolResolverCache;
+
+  const byIsin = new Map();
+  const byName = new Map();
+  const symSet = new Set();
+  const displayNames = new Map();
+
+  try {
+    const stocks = await db.getAllStocks();
+    for (const s of stocks) {
+      if (!s.symbol) continue;
+      const sym = String(s.symbol).toUpperCase();
+      symSet.add(sym);
+      if (s.isin) byIsin.set(String(s.isin).toUpperCase(), sym);
+      if (s.name) {
+        byName.set(normalizeCompanyName(s.name), sym);
+        displayNames.set(sym, s.name);
+      }
+    }
+  } catch {}
+
+  try {
+    const tvPath = path.resolve(__dirname, '../data/tradingView.json');
+    if (fs.existsSync(tvPath)) {
+      const tv = JSON.parse(fs.readFileSync(tvPath, 'utf8'));
+      for (const row of tv.data || tv || []) {
+        if (!row.s || !row.s.startsWith('NSE:')) continue;
+        const sym = row.s.replace(/^NSE:/, '').toUpperCase();
+        symSet.add(sym);
+        const fullName = row.d?.[12];
+        if (fullName) {
+          const norm = normalizeCompanyName(fullName);
+          if (norm && !byName.has(norm)) byName.set(norm, sym);
+          if (!displayNames.has(sym)) displayNames.set(sym, fullName);
+        }
+      }
+    }
+  } catch {}
+
+  _symbolResolverCache = { byIsin, byName, symSet, displayNames };
+  return _symbolResolverCache;
+}
+
+async function resolveHoldingSymbol({ symbol, isin, name }) {
+  const resolver = await getSymbolResolver();
+  const rawSym = String(symbol || '').trim().toUpperCase().replace(/\.NS$/, '');
+  const cleanIsin = String(isin || '').trim().toUpperCase();
+  const cleanName = String(name || '').trim();
+
+  if (rawSym && resolver.symSet.has(rawSym)) {
+    return { symbol: rawSym, name: resolver.displayNames.get(rawSym) || cleanName || rawSym };
+  }
+  if (cleanIsin && resolver.byIsin.has(cleanIsin)) {
+    const sym = resolver.byIsin.get(cleanIsin);
+    return { symbol: sym, name: resolver.displayNames.get(sym) || cleanName || sym };
+  }
+  const norm = normalizeCompanyName(cleanName || rawSym);
+  if (norm && resolver.byName.has(norm)) {
+    const sym = resolver.byName.get(norm);
+    return { symbol: sym, name: resolver.displayNames.get(sym) || cleanName || sym };
+  }
+  if (norm) {
+    for (const [k, sym] of resolver.byName.entries()) {
+      if (k && (k.startsWith(norm) || norm.startsWith(k))) {
+        return { symbol: sym, name: resolver.displayNames.get(sym) || cleanName || sym };
+      }
+    }
+  }
+  return {
+    symbol: rawSym || norm.replace(/\s+/g, ''),
+    name: cleanName || rawSym
+  };
+}
 
 function withTimeout(promise, ms, fallback = null) {
   return Promise.race([
@@ -268,14 +358,33 @@ export async function importHoldings(req, res) {
     if (!mongoDb) return res.status(503).json({ error: 'Database unavailable.' });
 
     const items = Array.isArray(req.body?.holdings) ? req.body.holdings : [];
-    const cleaned = items
-      .map((x) => ({
-        symbol: String(x.symbol || '').trim().toUpperCase().replace(/\.NS$/, ''),
-        name: String(x.name || x.symbol || '').trim(),
-        qty: Number(x.qty),
-        avgBuyPrice: Number(x.avgBuyPrice)
-      }))
-      .filter((x) => x.symbol && Number.isFinite(x.qty) && x.qty > 0 && Number.isFinite(x.avgBuyPrice) && x.avgBuyPrice > 0);
+    const resolved = await Promise.all(
+      items.map(async (x) => {
+        const qty = Number(x.qty);
+        const avgBuyPrice = Number(x.avgBuyPrice);
+        if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(avgBuyPrice) || avgBuyPrice <= 0) {
+          return null;
+        }
+        const match = await resolveHoldingSymbol({
+          symbol: x.symbol,
+          isin: x.isin,
+          name: x.name
+        });
+        if (!match.symbol) return null;
+        return {
+          symbol: match.symbol,
+          name: match.name || match.symbol,
+          qty,
+          avgBuyPrice
+        };
+      })
+    );
+
+    const bySym = new Map();
+    for (const row of resolved) {
+      if (row) bySym.set(row.symbol, row);
+    }
+    const cleaned = Array.from(bySym.values());
 
     if (cleaned.length === 0) {
       return res.status(400).json({ error: 'No valid holdings rows found to import.' });
@@ -287,7 +396,7 @@ export async function importHoldings(req, res) {
     );
     req.user.portfolioHoldings = cleaned;
 
-    const payload = await buildPortfolioResponse(req.user, false);
+    const payload = await buildPortfolioResponse(req.user, true);
     res.json(payload);
   } catch (err) {
     console.error('importHoldings error:', err.message);

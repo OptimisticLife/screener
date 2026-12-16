@@ -44,7 +44,7 @@ export function FinancialResults({ financials, loading = false }) {
           <Skeleton height={220} />
         ) : rows.length === 0 ? (
           <div className="rounded-2xl bg-subtle/50 px-6 py-10 text-center text-[13px] text-ink-secondary">
-            {mode === 'quarterly' ? 'Quarterly' : 'Annual'} financial statements unavailable for this symbol.
+            {mode === 'quarterly' ? 'Quarterly' : 'Annual'} financial statements not yet reported for this symbol.
           </div>
         ) : (
           <>
@@ -76,7 +76,36 @@ export function FinancialResults({ financials, loading = false }) {
               </ResponsiveContainer>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile 2-line list */}
+            <div className="divide-y divide-[rgba(24,17,16,0.05)] sm:hidden">
+              {rows.map((r) => (
+                <div key={r.period} className="py-3.5 first:pt-0 last:pb-0">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="ds-num text-[13.5px] text-ink">{r.period}</span>
+                    <span className="ds-num text-[12px] text-ink-secondary">
+                      OPM <span className="text-ink">{r.operatingMargin != null ? `${fmt(r.operatingMargin, 1)}%` : '—'}</span>
+                    </span>
+                  </div>
+                  <div className="ds-num mt-2 grid grid-cols-3 gap-3 text-[12px]">
+                    <div>
+                      <div className="text-ink-muted">Revenue</div>
+                      <div className="mt-0.5 text-ink">{fmtCrore(r.revenue)}</div>
+                    </div>
+                    <div>
+                      <div className="text-ink-muted">Op. Profit</div>
+                      <div className="mt-0.5 text-ink">{fmtCrore(r.operatingProfit)}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-ink-muted">Net Profit</div>
+                      <div className="mt-0.5 text-ink">{fmtCrore(r.netProfit)}</div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop 5-column table */}
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-[rgba(24,17,16,0.06)] text-[11px] uppercase tracking-wider text-ink-muted">

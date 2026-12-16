@@ -1,7 +1,7 @@
 import React from 'react';
 import { Badge } from '../../../components/ui/badge.jsx';
 
-const na = (v, s = '') => (v != null && v !== '' ? `${v}${s}` : 'Unavailable');
+const na = (v, s = '') => (v != null && v !== '' ? `${v}${s}` : '—');
 
 export function FundamentalMetrics({ holding }) {
   const fund = holding.fundamentals || {};

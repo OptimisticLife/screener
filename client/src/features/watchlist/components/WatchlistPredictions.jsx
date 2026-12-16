@@ -62,14 +62,14 @@ export function WatchlistPredictions({ stocks = [], onSelectStock }) {
 
   return (
     <Card>
-      <CardHeader className="flex-col gap-3 border-b border-[rgba(24,17,16,0.05)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <CardHeader className="flex-col gap-3.5 border-b border-[rgba(24,17,16,0.05)] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-accent" />
-            <CardTitle>Next-Day Stock Predictions</CardTitle>
+            <CardTitle>Next-Day Outlook</CardTitle>
           </div>
-          <p className="mt-1 text-[13px] text-ink-secondary">
-            Post-market next-day forecasts (+1 Direction, +1 within ±1% target band)
+          <p className="mt-1 text-[13px] leading-snug text-ink-secondary">
+            After-hours forecast for next session · Scored on direction &amp; price range
           </p>
         </div>
 
@@ -82,7 +82,7 @@ export function WatchlistPredictions({ stocks = [], onSelectStock }) {
                 tab === 'upcoming' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
               }`}
             >
-              Forecasts ({latest.length})
+              Active Calls ({latest.length})
             </button>
             <button
               type="button"
@@ -91,41 +91,41 @@ export function WatchlistPredictions({ stocks = [], onSelectStock }) {
                 tab === 'verified' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
               }`}
             >
-              Scorecard ({history.length})
+              Track Record ({history.length})
             </button>
           </div>
 
           <Button variant="secondary" size="sm" onClick={handleRun} disabled={running || loading}>
             <RefreshCw className={`h-3.5 w-3.5 ${running ? 'animate-spin' : ''}`} />
-            <span>{running ? 'Running...' : 'Run & Verify'}</span>
+            <span>{running ? 'Updating...' : 'Refresh Outlook'}</span>
           </Button>
         </div>
       </CardHeader>
 
-      <CardContent className="pt-4 space-y-4">
+      <CardContent className="pt-5 space-y-5">
         {/* Compact Scoreboard Strip */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 rounded-2xl bg-[#f6f3ee] p-3.5 border border-[rgba(24,17,16,0.06)]">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4 sm:gap-4 rounded-2xl bg-[#f6f3ee] p-4 border border-[rgba(24,17,16,0.06)]">
           <div>
-            <div className="text-[10.5px] uppercase tracking-[0.05em] text-ink-muted">Total Points</div>
-            <div className="ds-num mt-0.5 text-[18px] text-ink">
+            <div className="text-[10.5px] uppercase tracking-[0.05em] text-ink-muted">Accuracy Score</div>
+            <div className="ds-num mt-1 text-[18px] text-ink">
               {stats.totalPoints} <span className="text-[12px] text-ink-muted">/ {stats.maxPoints}</span>
             </div>
           </div>
           <div>
-            <div className="text-[10.5px] uppercase tracking-[0.05em] text-ink-muted">Direction Hits (+1)</div>
-            <div className="ds-num mt-0.5 text-[18px] text-bull">
+            <div className="text-[10.5px] uppercase tracking-[0.05em] text-ink-muted">Direction Calls</div>
+            <div className="ds-num mt-1 text-[18px] text-bull">
               {stats.directionHits} <span className="text-[12px] text-ink-muted">/ {stats.verifiedCount}</span>
             </div>
           </div>
           <div>
-            <div className="text-[10.5px] uppercase tracking-[0.05em] text-ink-muted">Band Hits ±1% (+1)</div>
-            <div className="ds-num mt-0.5 text-[18px] text-accent">
+            <div className="text-[10.5px] uppercase tracking-[0.05em] text-ink-muted">Range Hits</div>
+            <div className="ds-num mt-1 text-[18px] text-accent">
               {stats.bandHits} <span className="text-[12px] text-ink-muted">/ {stats.verifiedCount}</span>
             </div>
           </div>
           <div>
-            <div className="text-[10.5px] uppercase tracking-[0.05em] text-ink-muted">Score Rate</div>
-            <div className="ds-num mt-0.5 text-[18px] text-ink">
+            <div className="text-[10.5px] uppercase tracking-[0.05em] text-ink-muted">Hit Rate</div>
+            <div className="ds-num mt-1 text-[18px] text-ink">
               {stats.verifiedCount > 0 ? `${stats.accuracyPct}%` : 'Pending'}
             </div>
           </div>
@@ -133,12 +133,12 @@ export function WatchlistPredictions({ stocks = [], onSelectStock }) {
 
         {loading && !data ? (
           <div className="py-8 text-center text-[13px] text-ink-secondary">
-            Generating next-day predictions for your watchlist...
+            Preparing next-session outlook for your watchlist...
           </div>
         ) : tab === 'upcoming' ? (
           latest.length === 0 ? (
             <div className="py-6 text-center text-[13px] text-ink-secondary">
-              Click &ldquo;Run &amp; Verify&rdquo; to generate post-market predictions for your watchlist.
+              Click &ldquo;Refresh Outlook&rdquo; to generate after-hours calls for your watchlist.
             </div>
           ) : (
             <div className="divide-y divide-[rgba(24,17,16,0.06)]">
@@ -150,29 +150,55 @@ export function WatchlistPredictions({ stocks = [], onSelectStock }) {
                     key={`${p.symbol}-${p.baseDate}`}
                     type="button"
                     onClick={() => match && onSelectStock(match)}
-                    className="flex w-full flex-wrap items-center justify-between gap-3 py-3 text-left hover:bg-subtle/35 px-2 -mx-2 rounded-xl transition-colors cursor-pointer"
+                    className="block w-full py-4 first:pt-2 last:pb-2 text-left hover:bg-subtle/35 px-2 -mx-2 rounded-xl transition-colors cursor-pointer"
                   >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[14.5px] font-normal text-ink">{p.symbol}</span>
-                        <Badge tone={isPos ? 'bull' : 'bear'}>
-                          {isPos ? '+' : ''}{fmt(p.predictedPct, 2)}%
-                        </Badge>
-                        <span className="ds-num text-[11.5px] text-ink-muted">
-                          Band: {p.bandMinPct >= 0 ? '+' : ''}{p.bandMinPct}% to {p.bandMaxPct >= 0 ? '+' : ''}{p.bandMaxPct}%
-                        </span>
+                    {/* Mobile 2-line layout */}
+                    <div className="sm:hidden space-y-2.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-[14.5px] font-normal text-ink">{p.symbol}</span>
+                          <Badge tone={isPos ? 'bull' : 'bear'} className="shrink-0">
+                            {isPos ? '+' : ''}{fmt(p.predictedPct, 2)}%
+                          </Badge>
+                        </div>
+                        <div className="ds-num text-[14px] text-ink shrink-0">
+                          Est. ₹{fmtPrice(p.predictedPrice)}
+                        </div>
                       </div>
-                      <div className="mt-0.5 text-[12px] text-ink-secondary truncate max-w-md">
-                        {p.reasons?.[0] || p.paceLabel} · For {p.targetDate}
+                      <div className="flex items-center justify-between gap-3 text-[12px]">
+                        <span className="text-ink-secondary truncate min-w-0">
+                          {p.reasons?.[0] || p.paceLabel}
+                        </span>
+                        <span className="ds-num text-ink-muted shrink-0">
+                          Conf. {p.confidence}/10
+                        </span>
                       </div>
                     </div>
 
-                    <div className="text-right ml-auto">
-                      <div className="ds-num text-[14.5px] text-ink">
-                        Target ₹{fmtPrice(p.predictedPrice)}
+                    {/* Desktop horizontal layout */}
+                    <div className="hidden sm:flex items-center justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[14.5px] font-normal text-ink">{p.symbol}</span>
+                          <Badge tone={isPos ? 'bull' : 'bear'}>
+                            {isPos ? '+' : ''}{fmt(p.predictedPct, 2)}%
+                          </Badge>
+                          <span className="ds-num text-[11.5px] text-ink-muted">
+                            Range: {p.bandMinPct >= 0 ? '+' : ''}{p.bandMinPct}% to {p.bandMaxPct >= 0 ? '+' : ''}{p.bandMaxPct}%
+                          </span>
+                        </div>
+                        <div className="mt-1 text-[12px] text-ink-secondary truncate max-w-md">
+                          {p.reasons?.[0] || p.paceLabel} · Session {p.targetDate}
+                        </div>
                       </div>
-                      <div className="ds-num text-[11.5px] text-ink-muted">
-                        From ₹{fmtPrice(p.baseClose)} · Conf {p.confidence}/10
+
+                      <div className="text-right shrink-0">
+                        <div className="ds-num text-[14.5px] text-ink">
+                          Est. ₹{fmtPrice(p.predictedPrice)}
+                        </div>
+                        <div className="ds-num text-[11.5px] text-ink-muted">
+                          Prev Close ₹{fmtPrice(p.baseClose)} · Conf. {p.confidence}/10
+                        </div>
                       </div>
                     </div>
                   </button>
@@ -185,8 +211,41 @@ export function WatchlistPredictions({ stocks = [], onSelectStock }) {
             Verified outcomes will appear here once the next trading day&apos;s candle closes.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-[12.5px]">
+          <>
+            {/* Mobile 2-line list */}
+            <div className="divide-y divide-[rgba(24,17,16,0.05)] sm:hidden">
+              {history.map((p) => {
+                const v = p.verification || {};
+                return (
+                  <div key={`${p.symbol}-${p.baseDate}`} className="py-3.5 first:pt-0 last:pb-0">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="text-[14px] text-ink">{p.symbol}</span>
+                        <span className="ds-num ml-2 text-[12px] text-ink-muted">{v.actualDate}</span>
+                      </div>
+                      <Badge tone={v.pointsEarned === 2 ? 'bull' : v.pointsEarned === 1 ? 'accent' : 'bear'} className="shrink-0">
+                        +{v.pointsEarned}/2 {v.directionHit ? '· Dir ✓' : ''}{v.bandHit ? ' · Band ✓' : ''}
+                      </Badge>
+                    </div>
+                    <div className="ds-num mt-2 flex items-center gap-4 text-[12px] text-ink-secondary">
+                      <span>
+                        Predicted <span className="text-ink">{p.predictedPct >= 0 ? '+' : ''}{p.predictedPct}%</span>
+                      </span>
+                      <span>
+                        Actual{' '}
+                        <span className={v.actualClosePct >= 0 ? 'text-bull' : 'text-bear'}>
+                          {v.actualClosePct >= 0 ? '+' : ''}{v.actualClosePct}%
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop 5-column table */}
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full text-left text-[12.5px]">
               <thead>
                 <tr className="border-b border-[rgba(24,17,16,0.06)] text-[11px] uppercase tracking-[0.04em] text-ink-muted">
                   <th className="py-2 pr-3 font-normal">Stock</th>
@@ -220,6 +279,7 @@ export function WatchlistPredictions({ stocks = [], onSelectStock }) {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </CardContent>
     </Card>

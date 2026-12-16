@@ -2,10 +2,11 @@ import React from 'react';
 import { StockDetailHeader } from './StockDetailHeader.jsx';
 import { AveragingSimulator } from './AveragingSimulator.jsx';
 import { Badge } from '../../../components/ui/badge.jsx';
+import { NewsListCard } from '../../../components/common/NewsListCard.jsx';
 import { mapShortDecision } from './ActionCard.jsx';
 import { fmt, fmtPrice } from '../../../utils/formatters.js';
 
-const na = (v, s = '') => (v != null && v !== '' ? `${v}${s}` : 'Unavailable');
+const na = (v, s = '') => (v != null && v !== '' ? `${v}${s}` : '—');
 
 export function HoldingDetailWorkspace({
   holding,
@@ -37,7 +38,7 @@ export function HoldingDetailWorkspace({
 
       {/* Unified Position & AI Decision Card */}
       <div className="rounded-2xl border border-[#ECEAE5] bg-surface p-5 sm:p-6 space-y-5">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-5 border-b border-[#ECEAE5] pb-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4 border-b border-[#ECEAE5] pb-5">
           <div>
             <div className="text-[11px] uppercase tracking-[0.05em] text-[#858585]">Position</div>
             <div className="ds-num mt-1 text-[16px] text-ink">{holding.qty} shares</div>
@@ -65,51 +66,56 @@ export function HoldingDetailWorkspace({
             </div>
             <div className="text-[12px] text-[#858585] mt-0.5">{snap.technicalState || 'Sideways'}</div>
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F7F5F0] px-4 py-3 text-[12.5px]">
           <div>
-            <div className="text-[11px] uppercase tracking-[0.05em] text-[#858585]">Preferred Buy Zone</div>
-            <div className="ds-num mt-1 text-[14px] text-ink">{ev.preferredBuyingZone || '—'}</div>
-            <div className="ds-num text-[12px] text-[#858585]">Target ₹{fmtPrice(holding.targetPrice)} ({holding.estimatedDaysRange})</div>
+            <span className="text-[11px] uppercase tracking-[0.05em] text-[#858585] mr-2">Buy Zone</span>
+            <span className="ds-num text-ink">{ev.preferredBuyingZone || '—'}</span>
+          </div>
+          <div className="ds-num text-[#858585]">
+            Target <span className="text-ink">₹{fmtPrice(holding.targetPrice)}</span> ({holding.estimatedDaysRange})
           </div>
         </div>
 
-        <p className="text-[13px] text-ink-secondary">{ev.whySuggested}</p>
+        <p className="text-[13px] leading-relaxed text-ink-secondary">{ev.whySuggested}</p>
 
-        {/* Clean Two-Column Technical & Fundamental Rows (No small jumping cards) */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 border-t border-[#ECEAE5] pt-4">
-          <div className="space-y-2 text-[12.5px]">
-            <div className="text-[11px] uppercase tracking-[0.05em] text-[#858585]">Technicals</div>
-            <div className="flex justify-between py-1 border-b border-[#ECEAE5]/60">
+        {/* Clean Two-Column Technical & Fundamental Rows */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 border-t border-[#ECEAE5] pt-5">
+          <div className="space-y-1 text-[12.5px]">
+            <div className="mb-2 text-[11px] uppercase tracking-[0.05em] text-[#858585]">Technicals</div>
+            <div className="flex justify-between gap-3 py-2 border-b border-[#ECEAE5]/60">
               <span className="text-[#858585]">RSI (14) · MACD Hist</span>
-              <span className="ds-num text-ink">{na(snap.rsi14)} · {na(snap.macdHist)}</span>
+              <span className="ds-num text-ink text-right">{na(snap.rsi14)} · {na(snap.macdHist)}</span>
             </div>
-            <div className="flex justify-between py-1 border-b border-[#ECEAE5]/60">
+            <div className="flex justify-between gap-3 py-2 border-b border-[#ECEAE5]/60">
               <span className="text-[#858585]">EMA 20 / 50 / 200</span>
-              <span className="ds-num text-ink">{na(snap.ema20)} / {na(snap.ema50)} / {na(snap.ema200)}</span>
+              <span className="ds-num text-ink text-right">{na(snap.ema20)} / {na(snap.ema50)} / {na(snap.ema200)}</span>
             </div>
-            <div className="flex justify-between py-1">
+            <div className="flex justify-between gap-3 py-2">
               <span className="text-[#858585]">20D Support / Resistance</span>
-              <span className="ds-num text-ink">₹{snap.support20 ? fmtPrice(snap.support20) : '—'} / ₹{snap.resistance20 ? fmtPrice(snap.resistance20) : '—'}</span>
+              <span className="ds-num text-ink text-right">₹{snap.support20 ? fmtPrice(snap.support20) : '—'} / ₹{snap.resistance20 ? fmtPrice(snap.resistance20) : '—'}</span>
             </div>
           </div>
 
-          <div className="space-y-2 text-[12.5px]">
-            <div className="flex items-center justify-between">
+          <div className="space-y-1 text-[12.5px]">
+            <div className="mb-2 flex items-center justify-between">
               <span className="text-[11px] uppercase tracking-[0.05em] text-[#858585]">Fundamentals</span>
               <Badge tone={fund.health === 'Strong' ? 'bull' : fund.health === 'Weak' ? 'bear' : 'accent'}>
                 {fund.health || 'Average'}
               </Badge>
             </div>
-            <div className="flex justify-between py-1 border-b border-[#ECEAE5]/60">
+            <div className="flex justify-between gap-3 py-2 border-b border-[#ECEAE5]/60">
               <span className="text-[#858585]">P/E · P/B · Debt/Equity</span>
-              <span className="ds-num text-ink">{na(fm.pe)} · {na(fm.pb)} · {na(fm.debtToEquity)}</span>
+              <span className="ds-num text-ink text-right">{na(fm.pe)} · {na(fm.pb)} · {na(fm.debtToEquity)}</span>
             </div>
-            <div className="flex justify-between py-1 border-b border-[#ECEAE5]/60">
+            <div className="flex justify-between gap-3 py-2 border-b border-[#ECEAE5]/60">
               <span className="text-[#858585]">ROE · Operating Margin</span>
-              <span className="ds-num text-ink">{na(fm.roe, '%')} · {na(fm.operatingMargin, '%')}</span>
+              <span className="ds-num text-ink text-right">{na(fm.roe, '%')} · {na(fm.operatingMargin, '%')}</span>
             </div>
-            <div className="flex justify-between py-1">
+            <div className="flex justify-between gap-3 py-2">
               <span className="text-[#858585]">Revenue · Profit Growth</span>
-              <span className="ds-num text-ink">{na(fm.revenueGrowth, '%')} · {na(fm.profitGrowth, '%')}</span>
+              <span className="ds-num text-ink text-right">{na(fm.revenueGrowth, '%')} · {na(fm.profitGrowth, '%')}</span>
             </div>
           </div>
         </div>
@@ -122,23 +128,17 @@ export function HoldingDetailWorkspace({
       />
 
       {holding.newsEvidence?.length > 0 && (
-        <div className="rounded-2xl border border-[#ECEAE5] bg-surface p-5 space-y-2.5">
-          <div className="text-[11px] uppercase tracking-[0.05em] text-[#858585]">Recent News Evidence</div>
-          <div className="divide-y divide-[#ECEAE5]">
-            {holding.newsEvidence.slice(0, 4).map((n, i) => (
-              <a
-                key={i}
-                href={n.link}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-between gap-3 py-2 text-[12.5px] text-ink hover:text-accent"
-              >
-                <span className="truncate">{n.title}</span>
-                <span className="shrink-0 text-[11px] text-[#858585]">{n.source} · {n.timeAgo}</span>
-              </a>
-            ))}
-          </div>
-        </div>
+        <NewsListCard
+          title="Recent News Evidence"
+          subtitle={`Latest headlines tracked for ${holding.symbol}`}
+          items={holding.newsEvidence.slice(0, 4).map((n) => ({
+            title: n.title,
+            link: n.link,
+            source: n.source || 'News',
+            timeAgo: n.timeAgo || 'Recent',
+            category: n.category || 'Market'
+          }))}
+        />
       )}
     </div>
   );
